@@ -1,7 +1,7 @@
 /* What the menu knows without being told. Your own names and logos come from the logo page and live in mine/. */
 window.MENU_CONFIG = {
   // Devices that are recognised by the name the TV gives them. h: the logo's height, so they all look the same size.
-  // tone: the color of the menu while this device is on, mono: a logo of one color, drawn in white then, in the Glass theme.
+  // tone: its color in Match my input; mono: a logo of one color, drawn in white then, in the Glass theme.
   // short: the name where four inputs stand in one line, in the Glass theme.
   presets: {
     appletv: { name: 'Apple TV', logo: 'logos/appletv.png', tone: 'silver', h: 48, match: /apple ?(tv|ott)/i },

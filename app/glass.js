@@ -1,9 +1,9 @@
 /* The Glass theme: everything about it that is not in glass.css. With the Black theme nothing in here runs.
    menu.js calls it in a few places; it knows nothing about the TV's settings. */
 (function (root) {
-  var html = document.documentElement, on = false, style = 'clear', STYLES = ['clear', 'smoke', 'floating', 'fade', 'light', 'side'], TONES = ['silver', 'blue', 'red', 'violet'], match = false, tone = '';
+  var html = document.documentElement, on = false, style = 'clear', STYLES = ['clear', 'smoke', 'floating', 'fade', 'light', 'side'], TONES = ['silver', 'blue', 'green', 'red', 'violet'], tone = '';
   // What there is to choose with each style. The settings show only this, so nothing is offered that would change nothing.
-  var CHOICES = { side: ['matchInput'] }, USUAL = ['matchInput', 'transparency'];
+  var CHOICES = { side: ['menuColor'] }, USUAL = ['menuColor', 'transparency'];
   function clamp(x, low, high) { return Math.max(low, Math.min(high, x)); }
 
   /* ---- the colored icons: [color, drawing], or the name of one the menu has already ---- */
@@ -21,7 +21,7 @@
     peakBrightness: [O, 'backlight'], dynamicContrast: [S, 'blackStabilizer'], gamma: [B, 'hdrDynamicToneMapping'], gammaLevel: [B, 'hdrDynamicToneMapping'], motionProOLED: [B, 'tv'], realCinema: [S, FILM], justScan: [B, '<path d="M4 9V5.5A1.5 1.5 0 015.5 4H9M15 4h3.5A1.5 1.5 0 0120 5.5V9M20 15v3.5a1.5 1.5 0 01-1.5 1.5H15M9 20H5.5A1.5 1.5 0 014 18.5V15"/>'],
     sleepTimer: [V, 'sleepTimer'], screenSaverTimer: [V, CLOCK], simplinkEnable: [B, LINK], simplinkAutoPowerOn: [G, POWER], quickStartMode: [O, 'inputOptimization'], autoOff15Min: [R, POWER], standByLight: [O, 'backlight'], pointerSpeed: [T, POINTER], pointerSize: [T, POINTER],
     theme: [R, 'blackStabilizer'], transparency: [B, 'blackStabilizer'], glassStyle: [V, '<rect x="4" y="4" width="11" height="11" rx="2.5"/><rect x="9" y="9" width="11" height="11" rx="2.5" fill="currentColor" fill-opacity=".45"/>'],
-    matchInput: [R, 'hdmi'], panelSide: [T, '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M14 5v14"/>'], menuBrightness: [O, 'backlight'], shrink: [V, '<path d="M19.5 4.5L14 10M14 5.5V10h4.5M4.5 19.5L10 14M10 18.5V14H5.5"/>'], brightnessStep: [T, STAIRS], language: [G, GLOBE],
+    menuColor: [R, 'tone'], lookMode: [G, '<rect x="3.5" y="5" width="17" height="11" rx="2"/><path d="M9 19.5h6"/><path d="M12 5v11"/>'], lookFor: [B, 'hdmi'], lookReset: [S, '<path d="M5 12a7 7 0 107-7H7M10 2L7 5l3 3"/>'], panelSide: [T, '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M14 5v14"/>'], menuBrightness: [O, 'backlight'], shrink: [V, '<path d="M19.5 4.5L14 10M14 5.5V10h4.5M4.5 19.5L10 14M10 18.5V14H5.5"/>'], brightnessStep: [T, STAIRS], language: [G, GLOBE],
     screenOff: [S, POWER], restart: [O, POWER], usage: [V, CLOCK], cleanPixels: [T, 'tv']
   };
   var PAGE = { picture: B, sound: R, network: B, gaming: G, tone: R, motion: T, calibration: P, tv: B, theme: V, menu: S, info: S };
@@ -49,17 +49,12 @@
     }, REST);
   }
 
-  function paint() {
-    TONES.forEach(function (x) { html.classList.toggle('tone-' + x, on && match && x === tone); });
-    html.classList.toggle('tone', on && match && !!tone);
-  }
-
   root.Glass = {
     on: function () { return on; },
-    styles: STYLES,
+    styles: STYLES, tones: TONES,
     /* From the menu's own settings. There is no blurred style on purpose: a page on the TV cannot blur the video under it, and
        asking the TV for pictures of the video instead was followed by a crash of an LG C6 (power on reason "cpuAbnormal"). */
-    apply: function (own) {
+    apply: function (own, color) {
       on = own.theme === 'glass';
       if (STYLES.indexOf(own.glassStyle) < 0) own.glassStyle = 'clear';   // one that is gone
       delete own.blur;
@@ -70,14 +65,14 @@
       // Where it stands, in every theme. Until somebody chooses, the side panel stands on the right and all the others on the left.
       if (!own.placed) own.panelSide = on && style === 'side' ? 'right' : 'left';
       html.classList.toggle('at-left', own.panelSide !== 'right'); html.classList.toggle('at-right', own.panelSide === 'right');
-      match = own.matchInput === 'on'; paint();
+      tone = on && TONES.indexOf(color) >= 0 ? color : '';
+      TONES.forEach(function (x) { html.classList.toggle('tone-' + x, x === tone); });
+      html.classList.toggle('tone', !!tone);
       function tint(name, x) { html.style.setProperty(name, String(Math.round(clamp(x, 0, 1) * 100) / 100)); }
       tint('--tint', 1 - t * .75); tint('--tint-dense', 1.3 - t * .75); tint('--tint-thin', 1 - t * 1.4);
       tint('--tint-tile', 1.02 - t * .6); tint('--tint-light', 1 - t * .5);
     },
-    // The color of the input that is on: see tone in config.js. '': the style as it is.
-    match: function (x) { tone = TONES.indexOf(x) < 0 ? '' : x; paint(); return on && match && !!tone; },
-    tone: function () { return on && match ? tone : ''; },
+    tone: function () { return tone; },
     has: function (k) { return on && (CHOICES[style] || USUAL).indexOf(k) >= 0; },
     side: function () { return on && style === 'side'; },   // it has the date as well
     light: function () { return on && style === 'light'; },   // dark writing on white glass

@@ -53,7 +53,7 @@
   /* ---- what is known about the TV: vals and desc by category and key ---- */
   var vals = {}, desc = {}, ctx = { input: '', signal: '', pictureMode: '', app: '' }, inputs = [], cards = {};
   // Settings that are not in the TV's settings service: this menu's own, and the network.
-  var local = { menu: function (k) { if (k === 'panelSide') own.placed = true; saveOwn(); if (/^(theme|glassStyle|matchInput)$/.test(k)) { drawInputs(); drawClock(); } }, net: function (k, v) { Net.write(k, v); } };
+  var local = { menu: function (k, v) { if (k === 'panelSide') own.placed = true; if (k === 'lookMode') own.lookFor = v === 'each' && inputNow() || 'all'; if (LOOK.indexOf(k) >= 0) keepLook(); saveOwn(); redress(); if (LOOK.concat('lookMode').indexOf(k) >= 0) { drawInputs(); drawClock(); } }, net: function (k, v) { Net.write(k, v); } };
   // Nothing is changed from a remembered value: every key has to be read since the menu opened, because the
   // input, or another remote, may have changed it. known: key -> the opening it was last read in.
   var known = {}, session = 0;
@@ -118,19 +118,46 @@
   }
 
   /* This menu's own settings go through the same rows as the TV's. */
-  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', theme: 'black', transparency: 60, glassStyle: 'clear', matchInput: 'off', panelSide: 'left', pins: [] };
+  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', theme: 'black', transparency: 60, glassStyle: 'clear', menuColor: 'none', panelSide: 'left', lookMode: 'same', lookFor: 'all', pins: [] };
   Object.assign(own, recollect('quickMenu'));
+  /* The look of the menu. lookMode: 'same' is one look for everything, 'match' the same with the color of the device that is
+     on, 'each' has one more for every input that was given its own. own.theme and the others are the look that is worn right
+     now: that of the input that is on, or on the Theme page that of the input it is set to. */
+  var colored, LOOK = ['theme', 'glassStyle', 'menuColor', 'transparency', 'panelSide', 'placed'], themesOpen = false;
+  function lookNow() { var o = {}; LOOK.forEach(function (k) { if (own[k] !== undefined && (k !== 'panelSide' || own.placed)) o[k] = own[k]; }); return o; }
+  [own, own.all].concat(Object.keys(own.looks || {}).map(function (k) { return own.looks[k]; })).forEach(function (l) { if (l && Glass.styles.indexOf(l.glassStyle) < 0) l.glassStyle = 'clear'; });   // a style that is gone
+  own.all = own.all || lookNow(); own.looks = own.looks || {};
+  if (own.matchInput === 'on' && own.all.theme === 'glass') own.lookMode = 'match';   // a switch of its own before
+  delete own.matchInput;
+  own.lookFor = 'all';   // chosen anew whenever the Theme page opens
+  function inputNow() { var d = inputs.filter(function (x) { return x.appId === ctx.app; })[0]; return d ? d.id : ''; }
+  function keepLook() {
+    if (own.lookMode === 'each' && own.lookFor !== 'all') { own.looks[own.lookFor] = lookNow(); return; }
+    own.all = lookNow();
+    if (own.lookMode === 'match' && own.theme !== 'glass') own.lookMode = 'same';   // Black has no colors to match
+  }
+  function color() {
+    if (own.lookMode !== 'match') return own.menuColor;
+    var d = inputs.filter(function (x) { return x.appId === ctx.app; })[0];
+    return d ? look(d).tone || '' : '';
+  }
+  function redress() {
+    var l = own.lookMode === 'each' && own.looks[themesOpen ? own.lookFor : inputNow()] || own.all;
+    if (JSON.stringify(l) === JSON.stringify(lookNow()) && color() === colored) return;
+    LOOK.forEach(function (k) { if (l[k] === undefined) delete own[k]; else own[k] = l[k]; });
+    saveOwn(); drawInputs(); drawClock();
+  }
   vals.menu = own;
   desc.menu = { menuBrightness: { visible: true, active: true, min: 30, max: 100 }, brightnessStep: choice(['1', '2', '5', '10']), language: choice(['auto', 'de', 'en', 'pt']), shrink: choice(['on', 'off']),
-    theme: choice(['black', 'glass']), transparency: { min: 0, max: 100, active: true }, glassStyle: choice(Glass.styles), matchInput: choice(['on', 'off']), panelSide: choice(['left', 'right']) };
+    theme: choice(['black', 'glass']), transparency: { min: 0, max: 100, active: true }, glassStyle: choice(Glass.styles), menuColor: choice(['none'].concat(Glass.tones)), lookMode: choice(['same', 'each']), lookFor: choice(['all']), panelSide: choice(['left', 'right']) };
   function applyOwn() {
     var k = own.menuBrightness / 100, root = document.documentElement.style;
     function grey(r, g, b) { return 'rgb(' + [r, g, b].map(function (x) { return Math.round(x * k); }).join(',') + ')'; }
     root.setProperty('--fg', grey(236, 231, 223)); root.setProperty('--dim', grey(168, 164, 158)); root.setProperty('--faint', grey(119, 115, 109));
     root.setProperty('--line', grey(74, 71, 68)); root.setProperty('--logo', k);
-    Glass.apply(own);
+    colored = color(); Glass.apply(own, colored);
     desc.menu.glassStyle.visible = Glass.on();
-    ['transparency', 'matchInput'].forEach(function (k) { desc.menu[k].visible = Glass.has(k); });
+    desc.menu.transparency.visible = Glass.has('transparency'); desc.menu.menuColor.visible = own.lookMode !== 'match' && Glass.has('menuColor');
     if (Glass.light()) { root.setProperty('--fg', '#17181c'); root.setProperty('--dim', '#3f414b'); root.setProperty('--faint', '#565963'); }
     else if (Glass.on()) { root.setProperty('--fg', grey(255, 255, 255)); root.setProperty('--dim', grey(226, 226, 230)); root.setProperty('--faint', grey(190, 190, 196)); }
     Labels.use(own.language);
@@ -141,6 +168,7 @@
   function plain(s) { var e = el(''); e.textContent = s; return e.innerHTML ? '<span class="value">' + e.innerHTML + '</span>' : null; }
   function video(f) { return function () { var v = seenTv && seenTv.video, i = v && (v.videoInfo || {}); return v ? plain(f(v, i)) : null; }; }
   var ACTS = {
+    lookReset: { show: function () { return own.lookMode === 'each' && own.lookFor !== 'all' && own.looks[own.lookFor] ? '' : null; }, press: function () { delete own.looks[own.lookFor]; saveOwn(); redress(); updateAll(); } },
     copyAll: { show: function () { return ''; }, press: function (s, row) {
       sure(row, 'copyAll', 'copyNow', function () { closeList(); TV.set('picture', 'applyToAllInput', 'picture').catch(function () {}); });
     } },
@@ -179,14 +207,14 @@
     row.label = function () { return info && info.title ? info.title(spec) : spec.pinned ? Labels.short(label) : Labels.name(label); };
     row.help = function () {
       if (spec.c === 'menu' && label === 'glassStyle') return Labels.help('style_' + own.glassStyle);
-      if (spec.c === 'menu' && label === 'matchInput' && own.matchInput === 'on') {   // says what it does right now, so nobody has to wonder
-        var t = Glass.tone();
-        return t ? Labels.help('toneNow').replace('{c}', Labels.value('tone', t)).replace('{n}', inputName()) : Labels.help('toneNone');
-      }
+      if (spec.c === 'menu' && label === 'lookMode') return own.lookMode !== 'match' ? Labels.help('mode_' + own.lookMode)
+        : Glass.tone() ? Labels.help('toneNow').replace('{c}', Labels.value('menuColor', Glass.tone())).replace('{n}', inputName()) : Labels.help('toneNone');
+      if (spec.c === 'menu' && label === 'lookFor')   // says what is the case, so nobody has to wonder
+        return Labels.help(own.lookFor === 'all' ? 'lookAll' : own.looks[own.lookFor] ? 'lookOwn' : 'lookNone').replace('{n}', nameOf(own.lookFor));
       return Labels.help(label);
     };
     row.value = function () { var r = real(), v = (vals[spec.c] || {})[r.k]; return r.at === undefined ? v : (v || [])[r.at]; };
-    row.word = function (v) { return valueName(real().name || spec.k, v); };
+    row.word = function (v) { return spec.k === 'lookFor' && v !== 'all' ? nameOf(v) : valueName(real().name || spec.k, v); };
     row.values = function () {
       var v = d.values.slice();
       if (spec.only) v = v.filter(function (x) { return spec.only.indexOf(x) >= 0 || x === row.value(); });
@@ -519,10 +547,12 @@
       typed && (cfg.presets[known] || {}).name !== typed && { name: typed, short: '' }, (cfg.inputs || {})[d.id], mine, (mine.name || ((cfg.inputs || {})[d.id] || {}).name) && { short: '' });
   }
   function drawInputs() {
-    var tone = '';
+    var there = inputs.filter(function (d) { return !look(d).hidden; }).map(function (d) { return d.id; });
+    desc.menu.lookFor = choice(['all'].concat(there)); desc.menu.lookFor.visible = there.length > 0 && own.lookMode === 'each';
+    desc.menu.lookMode = choice(own.all.theme === 'glass' ? ['same', 'match', 'each'] : ['same', 'each']); desc.menu.lookMode.visible = there.length > 0;
+    redress();
     inputs.forEach(function (d) {
       var c = look(d), e = cards[d.id];
-      if (d.appId === ctx.app) tone = c.tone;
       if (c.hidden) return;
       if (!e) {
         e = cards[d.id] = el('item input', '<div class="logo"></div><div class="name"></div><i class="dot"></i>');
@@ -540,14 +570,17 @@
       e.classList.toggle('signal', d.signal);
       e.classList.toggle('current', d.appId === ctx.app);
     });
-    tinted = Glass.match(tone);
+    tinted = !!Glass.tone();
     paintLogos();
   }
   function inputName() {
     var m = /^hdmi(\d)/.exec(ctx.input);
     if (!m) return Labels.home();
-    var id = 'HDMI_' + m[1], d = inputs.filter(function (x) { return x.id === id; })[0];
-    return look(d || { id: id }).name || (d && d.label) || 'HDMI ' + m[1];
+    return nameOf('HDMI_' + m[1]);
+  }
+  function nameOf(id) {
+    var d = inputs.filter(function (x) { return x.id === id; })[0];
+    return look(d || { id: id }).name || (d && d.label) || id.replace('_', ' ');
   }
 
   /* ---- the full panel: tabs on the left, one flat page each ---- */
@@ -564,9 +597,16 @@
     pages.push({ def: p, view: v, rows: rows, at: null });
   });
   var pageTimer = 0;
+  // The Theme page comes up for the input that is on, if that has a look of its own, and the menu wears what is set there.
+  function themes() {
+    var now = mode === 'full' && PAGES[current].id === 'theme';
+    if (now && !themesOpen) own.lookFor = own.lookMode === 'each' && own.looks[inputNow()] ? inputNow() : 'all';
+    themesOpen = now; redress();
+  }
   function showPage(i) {
     pages[current].view.hidden = true; tabs[current].classList.remove('current');
     current = i;
+    themes();
     pages[i].rows.forEach(function (r) { r.update(); });
     pages[i].view.hidden = false; tabs[i].classList.add('current');
     drawHead();
@@ -608,6 +648,7 @@
     grow();
     full.classList.add('away'); $('#quick').classList.remove('away');
     mode = 'quick';
+    themes();
     updateAll();
     setFocus(opener);
   }

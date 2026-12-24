@@ -189,9 +189,10 @@
 .glass-side .body{padding:44px 36px 36px 0}
 .glass-side .tight #bar{margin-bottom:18px}
 
-/* The color of the input that is on, over any of the styles. The icons of the rows leave their own colors for it */
+/* Menu color, over any of the styles. The icons of the rows leave their own colors for it */
 .glass.tone-silver{--ground:92,98,111;--deep:80,85,97;--piece:88,93,106;--now:140,146,160;--full:#e4e6eb;--bar:#e4e6eb;--pick:#e4e6eb;--picked:#1c1e23}
 .glass.tone-blue{--ground:6,46,122;--deep:4,32,90;--piece:12,58,142;--now:52,108,205;--full:#a9cdff;--bar:#a9cdff;--pick:#a9cdff;--picked:#04214f}
+.glass.tone-green{--ground:10,74,48;--deep:6,54,34;--piece:16,92,62;--now:44,140,100;--full:#b4ecd0;--bar:#b4ecd0;--pick:#b4ecd0;--picked:#06301e}
 .glass.tone-red{--ground:112,13,20;--deep:86,8,14;--piece:134,22,30;--now:196,66,74;--full:#ffd0cd;--bar:#ffd0cd;--pick:#ffd0cd;--picked:#560a0f}
 .glass.tone-violet{--ground:62,32,118;--deep:46,22,92;--piece:78,44,142;--now:128,88,204;--full:#d9c8ff;--bar:#d9c8ff;--pick:#d9c8ff;--picked:#2c1060}
 .tone .row .tile,.tone #tip .tile{background:var(--pick);color:var(--picked)}
@@ -205,5 +206,6 @@
 .tone.glass-light{--full:#fff}
 .tone-silver.glass-light{--ground:222,224,230;--pick:#3c414d;--picked:#fff;--bar:#3c414d}
 .tone-blue.glass-light{--ground:190,214,250;--pick:#0a4fae;--picked:#fff;--bar:#0a4fae}
+.tone-green.glass-light{--ground:196,236,214;--pick:#0b6b43;--picked:#fff;--bar:#0b6b43}
 .tone-red.glass-light{--ground:250,200,200;--pick:#a3121c;--picked:#fff;--bar:#a3121c}
 .tone-violet.glass-light{--ground:216,202,250;--pick:#5a2bb0;--picked:#fff;--bar:#5a2bb0}
