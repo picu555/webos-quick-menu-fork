@@ -16,6 +16,7 @@ All of it is on the branch [`glass-theme`](https://github.com/picu555/webos-quic
 
 ![The Theme page in Fade, the picture page in Floating, and the gaming view in Clear](docs/glass/settings-and-gaming.jpg)
 
+- **Names from Glasshouse, in both themes:** if you use [Glasshouse](https://github.com/rorygallagher2024/glasshouse), the menu shows the input names you typed there and picks the logos that match. Rename an input in Glasshouse and the menu follows within about a minute
 - **Wi-Fi name:** select the Wi-Fi icon to see which network the TV is on, in the Glass theme
 - **Gaming PC logo:** a ready-made logo for an input, in both themes
 
@@ -23,7 +24,7 @@ All of it is on the branch [`glass-theme`](https://github.com/picu555/webos-quic
 
 - **Fix, in both themes:** the OLED brightness no longer shows the old value for a moment when a film in HDR or Dolby Vision has started or ended since the menu was last open
 
-**Tested** with the project's simulated TV and on one real TV, an LG C6 with webOS 26. The brightness fix has only been tested with the simulated TV so far.
+**Tested** with the project's simulated TV and on one real TV, an LG C6 with webOS 26. The brightness fix and the names from Glasshouse have only been tested with the simulated TV so far.
 
 **To install it** on a rooted TV with webOS 26, [connect over SSH](#connect-over-ssh) and paste this. Then open the gear, *Theme*, and choose *Glass*.
 
