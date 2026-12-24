@@ -5,30 +5,57 @@
 
 ## What this fork adds
 
-All of it is on the branch [`glass-theme`](https://github.com/picu555/webos-quick-menu-fork/tree/glass-theme).
+More looks for the menu, less waiting, and names and logos that fit your devices. The original Black look stays the default, and nothing of the original is taken away. All of it is on the branch [`glass-theme`](https://github.com/picu555/webos-quick-menu-fork/tree/glass-theme).
 
-![The five glass styles: Clear, Smoke, Floating, Fade and Light](docs/glass/glass-styles.jpg)
+### New looks
 
-- **Theme page:** switch between **Black**, the original look and still the default, and **Glass**, a see-through menu inspired by the Apple TV
-- **Six glass styles:** Clear, Smoke, Floating (no panel, only its pieces), Fade (no edge), Light, and Side panel (solid and round, along the right side, with the date). The video stays live behind all of them
-- **Match my input:** the menu takes the color of the device that is on, over any glass style: blue for a PlayStation, red for a Switch, silver for an Apple TV, violet for a PC
-- **Transparency:** from almost solid to almost clear
-- **New design for every page** in the Glass theme: colored icons, round rows, a brightness slider as wide as the menu, and four inputs in one line
+**Glass** is a second theme next to Black, inspired by the Apple TV menu, with six styles. The video stays live behind the see-through ones.
 
-![The Theme page in Fade, the picture page in Floating, and the gaming view in Clear](docs/glass/settings-and-gaming.jpg)
+![The six glass styles: Clear, Smoke, Floating, Fade, Light and Side panel](docs/glass/glass-styles.jpg)
 
-- **Names from Glasshouse, in both themes:** if you use [Glasshouse](https://github.com/rorygallagher2024/glasshouse), the menu shows the input names you typed there and picks the logos that match. Rename an input in Glasshouse and the menu follows within about a minute
-![The side panel, and Fade in the colors of an Apple TV, a PlayStation 5 and a Switch](docs/glass/side-and-match.jpg)
+| Style | What it is |
+|---|---|
+| **Clear** | One see-through panel |
+| **Smoke** | Dark at the edge of the screen, clearer to the middle |
+| **Floating** | No panel, only its pieces |
+| **Fade** | No edge: it fades into the picture |
+| **Light** | White glass with dark writing |
+| **Side panel** | Solid and round, along a whole side of the screen, with the date |
 
-- **Wi-Fi name:** select the Wi-Fi icon to see which network the TV is on, in the Glass theme
-- **Gaming PC logo:** a ready-made logo for an input, in both themes
+**Match my input** gives the menu the color of the device that is on: silver for an Apple TV or a Mac, blue for a PlayStation, purple for a PC, red for a Switch. It works with all six styles.
+
+![Match my input in Fade and in Side panel, on an Apple TV, a PlayStation, a PC and a Switch](docs/glass/match-my-input.jpg)
+
+### New settings
+
+They are in the gear, under *Theme*. Only what does something for the chosen look is shown.
+
+| Setting | Black | Clear, Smoke, Floating, Fade, Light | Side panel |
+|---|:---:|:---:|:---:|
+| **Menu position**, left or right | ✓ | ✓ | ✓ |
+| **Match my input** | | ✓ | ✓ |
+| **Transparency** | | ✓ | |
+
+![The Theme settings, the Picture settings and the gaming view](docs/glass/settings-and-gaming.jpg)
+
+### Faster, in every look
+
+- **When a film starts or ends,** the brightness, the picture mode and the line at the bottom (resolution, Hz, HDR, sound) used to follow almost two seconds later. Now they are right when the menu opens, or within about a quarter of a second the first time (measured on the simulated TV)
+- **OLED brightness** no longer shows the old value first and then jumps
+
+### Names and logos
+
+- **Names from Glasshouse:** if you use [Glasshouse](https://github.com/rorygallagher2024/glasshouse), the menu shows the input names you typed there and picks the logos that match. A new name is in the menu within about a minute
+- **Gaming PC logo:** a ready-made logo for a PC
+- **Wi-Fi name:** select the Wi-Fi icon to see which network the TV is on, in Glass
 
 <img src="docs/glass/wifi-name.jpg" width="430" alt="The name of the network under the Wi-Fi icon"> <img src="docs/glass/pc-logo.jpg" width="430" alt="The gaming PC logo">
 
-- **Fix, in both themes:** the OLED brightness no longer shows the old value for a moment when a film in HDR or Dolby Vision has started or ended since the menu was last open
-- **Faster, in both themes:** when a film starts or ends, the picture mode and the line at the bottom (resolution, Hz, HDR, sound) used to follow almost two seconds later. Now they are there at once, or within about a quarter of a second the first time (measured on the simulated TV)
+### Tested
 
-**Tested** with the project's simulated TV and on one real TV, an LG C6 with webOS 26. Side panel and Match my input have only been tested with the simulated TV so far.
+With the project's simulated TV, and on one real TV, an LG C6 with webOS 26. Menu position has only been tested with the simulated TV so far.
+
+### Install
 
 **To install it** on a rooted TV with webOS 26, [connect over SSH](#connect-over-ssh) and paste this. Then open the gear, *Theme*, and choose *Glass*.
 
