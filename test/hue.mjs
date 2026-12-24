@@ -1,0 +1,31 @@
+// tools/hue.js with a pretend bridge that only speaks HTTPS, as the white one and the Bridge Pro do: node test/hue.mjs
+import {HERE, ok, done} from './setup.mjs'; import fs from 'fs'; import os from 'os'; import path from 'path'; import https from 'https'; import http from 'http'; import {spawnSync, execFile} from 'child_process';
+const T=fs.mkdtempSync(path.join(os.tmpdir(),'hue-')), PORT=18490, ID='ecb5fafffe123456', wait=ms=>new Promise(r=>setTimeout(r,ms));
+const cert=cn=>{spawnSync('openssl',['req','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:prime256v1','-nodes','-days','2','-subj','/C=NL/O=Philips Hue/CN='+cn,'-keyout',T+'/'+cn+'.k','-out',T+'/'+cn+'.c']);return {key:fs.readFileSync(T+'/'+cn+'.k'),cert:fs.readFileSync(T+'/'+cn+'.c')}};
+const u=n=>'00000000-0000-4000-8000-00000000000'+n; let pressed=false, log=[], keys=[], sync='active', slow=0;
+const rooms=[['Bathroom','bathroom',1],['Bedroom','bedroom',2],['Living room','living_room',3]], group={[u(1)]:{on:true,b:100},[u(2)]:{on:true,b:70.4},[u(3)]:{on:false,b:0}};
+const app=(q,r)=>{let b='';q.on('data',d=>b+=d);q.on('end',async()=>{const J=(o,c=200)=>{r.writeHead(c,{'Content-Type':'application/json'});r.end(JSON.stringify(o))}, k=q.headers['hue-application-key']; log.push([q.method,q.url,b,k]);
+  if(q.url==='/api/0/config')return J({name:'Hue Bridge',bridgeid:ID.toUpperCase(),modelid:'BSB002'}); if(q.url==='/api'&&q.method==='POST'){if(!pressed)return J([{error:{type:101,description:'link button not pressed'}}]);keys.push('secret-key-1');return J([{success:{username:'secret-key-1'}}])}
+  if(!keys.includes(k))return J({errors:[{description:'unauthorized'}]},403); const m=/^\/clip\/v2\/resource\/(\w+)(?:\/(.+))?$/.exec(q.url); if(!m)return J({},404);
+  if(q.method==='PUT'){const o=JSON.parse(b); if(slow)await wait(slow); if(m[1]==='grouped_light'){group[m[2]].on=o.on.on;if(o.dimming)group[m[2]].b=o.dimming.brightness}else if(o.action==='stop')sync='inactive';return J({data:[{rid:m[2]}],errors:[]})}
+  if(m[1]==='room')return J({data:rooms.map(([name,archetype,n])=>({id:'r'+n,metadata:{name,archetype},services:[{rid:u(n),rtype:'grouped_light'}]}))}); if(m[1]==='grouped_light')return J({data:Object.keys(group).map(id=>({id,on:{on:group[id].on},dimming:{brightness:group[id].b}}))}); if(m[1]==='entertainment_configuration')return J({data:[{id:u(9),status:sync}]}); J({},404)})};
+let bridge=https.createServer(cert(ID),app); await new Promise(r=>bridge.listen(18491,'127.0.0.1',r)); let cloud=[]; const list=http.createServer((q,r)=>r.end(JSON.stringify(cloud))); await new Promise(r=>list.listen(18492,'127.0.0.1',r));
+const env={...process.env,HUE_STATE:T,HUE_PORT:PORT,HUE_TLS:18491,HUE_CLOUD:'http://127.0.0.1:18492/',HUE_MDNS:'off'}, run=(a,e={})=>new Promise(r=>execFile('node',[HERE+'/tools/hue.js',a],{env:{...env,...e}},(x,out)=>r(out.trim())));
+let word=await run('start'); ok('starts and says its word',/^[0-9a-f]{36}$/.test(word),word); ok('asked again: the same one',await run('start')===word);
+const ask=async(o,w=word)=>(await fetch('http://127.0.0.1:'+PORT+'/'+w,{method:'POST',body:JSON.stringify(o)})).json();
+ok('without the word: nothing',(await ask({do:'look'},'x')).error==='word'); ok('only its own four questions',(await ask({do:'constructor'})).error==='bad');
+ok('not linked yet',(await ask({do:'look'})).linked===false); ok('no bridge at home',(await ask({do:'link'})).error==='none');
+cloud=[{id:'x',internalipaddress:'8.8.8.8'},{id:'y',internalipaddress:'evil.example.com'}]; ok('an address outside of the home is never asked',(await ask({do:'link'})).error==='none');
+cloud=[{id:ID,internalipaddress:'127.0.0.1',port:443}]; ok('found: waits for its button',(await ask({do:'link'})).error==='press'); pressed=true; let s=await ask({do:'link'});
+ok('pressed: let in, and all rooms are there',s.linked&&s.rooms.map(r=>[r.name,r.kind,r.on,r.bri].join()).join('|')==='Bathroom,bathroom,true,100|Bedroom,bedroom,true,70|Living room,living_room,false,0',s); ok('Hue Sync is on',s.sync===u(9)); ok('the page never sees the key',!/secret/.test(JSON.stringify(s)));
+ok('only root can read the key',(fs.statSync(T+'/hue.json').mode&511)===384&&(fs.statSync(T+'/hue.word').mode&511)===384);
+await ask({do:'set',id:u(3),on:true,bri:40}); ok('a room on, at 40',group[u(3)].on&&group[u(3)].b===40); await wait(400); await ask({do:'set',id:u(1),on:false}); ok('and one off',!group[u(1)].on);
+log=[]; slow=120; await wait(400); const all=[]; for(let i=1;i<=20;i++){all.push(ask({do:'set',id:u(2),on:true,bri:i*5}));await wait(30)} await Promise.all(all); const puts=log.filter(x=>x[0]==='PUT'); ok('held down: few questions, the last value counts',puts.length<=5&&group[u(2)].b===100,[puts.length,group[u(2)].b]); slow=0;
+await ask({do:'stop',id:u(9)}); ok('Hue Sync stopped',sync==='inactive'&&(await ask({do:'look'})).sync===''); ok('nothing odd as a number',(await ask({do:'set',id:'../../x',on:true})).error==='bad');
+await ask({do:'quit'}); await wait(200); word=await run('start'); ok('a new start: still linked',(await ask({do:'look'})).linked===true);
+// Another device under the bridge's address never gets the key
+const close=()=>new Promise(r=>{bridge.closeAllConnections();bridge.close(r)}); await close(); await ask({do:'quit'}); await wait(200); word=await run('start'); log=[]; bridge=https.createServer(cert('aaaaaaaaaaaaaaaa'),app); await new Promise(r=>bridge.listen(18491,'127.0.0.1',r)); s=await ask({do:'look'}); ok('another device at its address: gone, and the key was not told',s.error==='gone'&&!log.some(x=>x[3]),[s,log]);
+await close(); s=await ask({do:'look'}); ok('bridge without power: says so',s.error==='gone',s); bridge=https.createServer(cert(ID),app); await new Promise(r=>bridge.listen(18491,'127.0.0.1',r)); ok('back again',(await ask({do:'look'})).linked===true); keys=[]; ok('removed in the Hue app: says so',(await ask({do:'look'})).error==='refused');
+await ask({do:'forget'}); ok('forgotten',!fs.existsSync(T+'/hue.json')&&(await ask({do:'look'})).linked===false); await ask({do:'quit'}); await wait(200);
+word=await run('start',{HUE_IDLE:'600'}); await wait(1500); ok('ends by itself',await ask({do:'look'}).then(()=>false,()=>true));
+await close(); list.close(); fs.rmSync(T,{recursive:true}); done('HUE');

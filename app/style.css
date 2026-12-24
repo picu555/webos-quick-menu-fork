@@ -96,6 +96,9 @@ svg{flex:none;display:block}
 #quick .ctl .value{max-width:200px}
 .slim .track,.slim.flip .value{display:none}
 
+/* A room of the Hue Bridge */
+.lamp .num{width:62px}
+
 /* The top bar: the time, the network, the full panel */
 #bar{flex:none;display:flex;align-items:center;height:64px;margin:-7px 0 10px;padding:0 7px 0 24px}
 .time{flex:1;font-family:Outfit,sans-serif;font-size:26px}

@@ -42,6 +42,10 @@
   function cms(a) { return p('cms' + a, { needs: CMS, map: function (v) { return { k: 'colorManagement' + a + cap(v.colorManagementColorSystem) }; } }); }
 
   // Most used first; the last one sits at the bottom of the rail.
+  // The rooms of the Hue Bridge. How many there are is only known later, so there are rows to spare.
+  var lamps = [];
+  for (var i = 0; i < 20; i++) lamps.push(s('hue', 'room' + i, { lamp: true, slot: i, step: 5 }));
+
   root.PAGES = [
     { id: 'picture', perInput: true, rows: [
       p('pictureMode', { needs: ['pictureMode', 'pictureSettingModified'] }), p('backlight', { big: true }),
@@ -78,7 +82,8 @@
       o('simplinkEnable'), o('simplinkAutoPowerOn'), o('uhdDeepColor'), s('option', 'quickStartMode'), s('time', 'autoOff15Min'),
       s('option', 'standByLight'), o('lgLogoDisplay'), s('option', 'pointerSpeed'), s('option', 'pointerSize')] },
     { id: 'theme', rows: [s('menu', 'lookMode'), s('menu', 'lookFor'), s('menu', 'theme', { gap: true }), s('menu', 'glassStyle'), s('menu', 'menuColor'), s('menu', 'transparency', { step: 5 }), s('menu', 'panelSide'), { act: 'lookReset', gap: true }] },
-    { id: 'menu', rows: [s('menu', 'menuBrightness', { step: 5 }), s('menu', 'shrink'), s('menu', 'brightnessStep'), s('menu', 'language')] },
+    { id: 'lights', rows: [{ act: 'hueState' }, { act: 'hueSync' }].concat(lamps, { act: 'hueForget', gap: true }) },
+    { id: 'menu', rows: [s('menu', 'menuBrightness', { step: 5 }), s('menu', 'shrink'), s('menu', 'brightnessStep'), s('menu', 'language'), s('menu', 'hue', { gap: true })] },
     { id: 'info', rows: [{ act: 'resolution' }, { act: 'format' }, { act: 'range' }, { act: 'variable' }, { act: 'usage', gap: true }, { act: 'model' }, { act: 'software' },
       { act: 'cleanPixels', gap: true }, { act: 'restart' }, { launch: 'com.palm.app.settings', name: 'openLg' }] }
   ];

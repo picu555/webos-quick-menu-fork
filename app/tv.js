@@ -164,6 +164,28 @@
     disconnect: function (a) { return call(BT + 'disconnect', { address: a }); }
   };
   function onScreen(r) { return (r.video || []).filter(function (v) { return v.sink === 'MAIN' && v.connected; })[0] || null; }
+  /* The Hue Bridge. A page cannot ask it, so tools/hue.js does. It is started when it is needed, and tells the word that lets
+     this page in. What goes wrong comes back as e.why. */
+  var hueWord = '', hueWaking = null, HUE = '/var/lib/webos-quick-menu/tools/hue.js';
+  function hueSay(o) {
+    return new Promise(function (ok, no) {
+      var x = new XMLHttpRequest();
+      if (!hueWord) return no(new Error('no word'));
+      x.open('POST', 'http://127.0.0.1:18441/' + hueWord); x.timeout = 15000;
+      x.onload = function () { var r; try { r = JSON.parse(x.responseText); } catch (e) { return no(e); } if (r.error === 'word') no(new Error('word')); else ok(r); };
+      x.onerror = x.ontimeout = function () { no(new Error('not there')); };
+      x.send(JSON.stringify(o));
+    });
+  }
+  function hueWake() {
+    return hueWaking || (hueWaking = call('org.webosbrew.hbchannel.service/exec', { command: 'node ' + HUE + ' start' }, '', 10000).then(function (r) { hueWaking = null; hueWord = String(r.stdoutString || '').trim(); }, function (e) { hueWaking = null; throw e; }));
+  }
+  function hue(o) {
+    return (Bridge ? hueSay(o).catch(function () { return hueWake().then(function () { return hueSay(o); }); }) : root.demoHue(o)).then(function (r) {
+      if (r.error) { var e = new Error('hue: ' + r.error); e.why = r.error; throw e; }
+      return r;
+    });
+  }
   function appTitle(id) { return call(APPS + 'getAppInfo', { id: id }).then(function (r) { return (r.appInfo || {}).title || ''; }); }
   function video() { return call('com.webos.service.videooutput/getStatus').then(onScreen); }
   // What is on screen, and about the TV itself. Each part is optional: a TV may not answer one of them.
@@ -226,7 +248,7 @@
   }
 
   root.TV = {
-    net: net, bt: bt, about: about, video: video, appTitle: appTitle, live: live, watch: watch, clock: clock, resetPicture: resetPicture,
+    net: net, bt: bt, about: about, video: video, appTitle: appTitle, hue: hue, canHue: !Via, live: live, watch: watch, clock: clock, resetPicture: resetPicture,
     cleanPixels: function (full) { return call('com.webos.service.oledepl/setPixelRefresherMode', { mode: full ? 'start_now' : 'light' }); },
     // older TVs only have power/reboot
     restart: function () { return call('com.webos.service.tvpower/power2/reboot', { reason: 'micomReset' }).catch(function () { return call('com.webos.service.tvpower/power/reboot', { reason: 'micomReset' }); }); },

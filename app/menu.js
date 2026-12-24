@@ -8,6 +8,7 @@
   }
   var SCREEN = '<rect x="3" y="4.5" width="18" height="12.5" rx="2.5"/><path d="M9 20.5h6';
   var ICON = {
+    lights: icon('<path d="M9.2 17.5h5.6M10.2 20.5h3.6M9.2 17.5c0-1.7-.5-2.500-1.300-3.200a5.900 5.900 0 118.200 0c-.8.7-1.300 1.500-1.300 3.200"/>'),
     backlight: icon('<circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1"/>'),
     picture: icon('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 16.5l4.7-4.4 3.6 3.3 3.4-3 5.3 4.6"/><circle cx="15.5" cy="9" r="1.2"/>'),
     sound: icon('<path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5zM15.5 9.2a4 4 0 010 5.6M18 6.7a7.5 7.5 0 010 10.6"/>'),
@@ -53,7 +54,7 @@
   /* ---- what is known about the TV: vals and desc by category and key ---- */
   var vals = {}, desc = {}, ctx = { input: '', signal: '', pictureMode: '', app: '' }, inputs = [], cards = {};
   // Settings that are not in the TV's settings service: this menu's own, and the network.
-  var local = { menu: function (k, v) { if (k === 'panelSide') own.placed = true; if (k === 'lookMode') own.lookFor = v === 'each' && placeNow() || 'all'; if (LOOK.indexOf(k) >= 0) keepLook(); saveOwn(); redress(); if (LOOK.concat('lookMode').indexOf(k) >= 0) { drawInputs(); drawClock(); } }, net: function (k, v) { Net.write(k, v); } };
+  var local = { menu: function (k, v) { if (k === 'hue') { showTabs(); Hue.read(); } if (k === 'panelSide') own.placed = true; if (k === 'lookMode') own.lookFor = v === 'each' && placeNow() || 'all'; if (LOOK.indexOf(k) >= 0) keepLook(); saveOwn(); redress(); if (LOOK.concat('lookMode').indexOf(k) >= 0) { drawInputs(); drawClock(); } }, net: function (k, v) { Net.write(k, v); }, hue: function (k, v) { Hue.write(k, v); } };
   // Nothing is changed from a remembered value: every key has to be read since the menu opened, because the
   // input, or another remote, may have changed it. known: key -> the opening it was last read in.
   var known = {}, session = 0;
@@ -118,7 +119,7 @@
   }
 
   /* This menu's own settings go through the same rows as the TV's. */
-  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', theme: 'black', transparency: 60, glassStyle: 'clear', menuColor: 'none', panelSide: 'left', lookMode: 'same', lookFor: 'all', pins: [] };
+  var own = { hue: 'off', menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', theme: 'black', transparency: 60, glassStyle: 'clear', menuColor: 'none', panelSide: 'left', lookMode: 'same', lookFor: 'all', pins: [] };
   Object.assign(own, recollect('quickMenu'));
   /* The look of the menu. lookMode: 'same' is one look for everything, 'match' the same with the color of the device that is
      on, 'each' has one more for every input that was given its own. own.theme and the others are the look that is worn right
@@ -165,7 +166,8 @@
   }
   vals.menu = own;
   desc.menu = { menuBrightness: { visible: true, active: true, min: 30, max: 100 }, brightnessStep: choice(['1', '2', '5', '10']), language: choice(['auto', 'de', 'en', 'pt']), shrink: choice(['on', 'off']),
-    theme: choice(['black', 'glass']), transparency: { min: 0, max: 100, active: true }, glassStyle: choice(Glass.styles), menuColor: choice(['none'].concat(Glass.tones)), lookMode: choice(['same', 'each']), lookFor: choice(['all']), panelSide: choice(['left', 'right']) };
+    theme: choice(['black', 'glass']), transparency: { min: 0, max: 100, active: true }, glassStyle: choice(Glass.styles), menuColor: choice(['none'].concat(Glass.tones)), lookMode: choice(['same', 'each']), lookFor: choice(['all']), hue: choice(['on', 'off']), panelSide: choice(['left', 'right']) };
+  desc.menu.hue.visible = !!TV.canHue;
   function applyOwn() {
     var k = own.menuBrightness / 100, root = document.documentElement.style;
     function grey(r, g, b) { return 'rgb(' + [r, g, b].map(function (x) { return Math.round(x * k); }).join(',') + ')'; }
@@ -184,6 +186,10 @@
   function plain(s) { var e = el(''); e.textContent = s; return e.innerHTML ? '<span class="value">' + e.innerHTML + '</span>' : null; }
   function video(f) { return function () { var v = seenTv && seenTv.video, i = v && (v.videoInfo || {}); return v ? plain(f(v, i)) : null; }; }
   var ACTS = {
+    lights: { show: function () { return Hue && Hue.short(); }, press: function (s, row) { opener = row.el; openFull(PAGES.map(function (p) { return p.id; }).indexOf('lights')); } },
+    hueState: { title: function () { return Hue ? Hue.trouble() : ''; }, show: function () { return Hue && Hue.trouble() ? '' : null; }, press: function (s, row) { Hue.mend(row); } },
+    hueSync: { show: function () { return Hue && Hue.syncing() ? plain(Labels.name('stop')) : null; }, press: function () { Hue.stop(); } },
+    hueForget: { show: function () { return Hue && Hue.linked() ? '' : null; }, press: function (s, row) { sure(row, 'hueForget', 'hueForgetNow', function () { closeList(); Hue.forget(); }); } },
     lookReset: { show: function () { return own.lookMode === 'each' && own.lookFor !== 'all' && own.looks[own.lookFor] ? '' : null; }, press: function () { delete own.looks[own.lookFor]; saveOwn(); redress(); updateAll(); } },
     copyAll: { show: function () { return ''; }, press: function (s, row) {
       sure(row, 'copyAll', 'copyNow', function () { closeList(); TV.set('picture', 'applyToAllInput', 'picture').catch(function () {}); });
@@ -214,14 +220,15 @@
   function specId(s) { return s.c + '.' + s.k; }
   function makeRow(spec, iconName, page) {
     var info = spec.act && ACTS[spec.act];
-    var row = { spec: spec, el: el('item row' + (spec.big ? ' big' : '') + (spec.gap ? ' gap' : '') + (spec.act ? ' act act-' + spec.act : ''), (iconName ? ICON[iconName] : '') + '<span class="name"></span><div class="ctl"></div>') };
+    var row = { spec: spec, el: el('item row' + (spec.big ? ' big' : '') + (spec.gap ? ' gap' : '') + (spec.lamp ? ' lamp' : '') + (spec.act ? ' act act-' + spec.act : ''), (iconName ? ICON[iconName] : '') + '<span class="name"></span><div class="ctl"></div>') };
     var name = row.el.querySelector('.name'), ctl = row.el.querySelector('.ctl'), kind = null, d, parts = {};
     var label = spec.name || spec.k || spec.act;
     row.el.row = row;
     // The key in use, and the place in it when it holds a list.
     function real() { return spec.map ? spec.map(vals[spec.c] || {}, desc[spec.c] || {}) : { k: spec.k }; }
-    row.label = function () { return info && info.title ? info.title(spec) : spec.pinned ? Labels.short(label) : Labels.name(label); };
+    row.label = function () { return spec.lamp ? Hue ? Hue.name(spec.slot) : '' : info && info.title ? info.title(spec) : spec.pinned ? Labels.short(label) : Labels.name(label); };
     row.help = function () {
+      if (spec.lamp) return Labels.help(Hue && Hue.syncing() ? 'lampSync' : kind === 'number' ? 'lamp' : 'lampSwitch');
       if (spec.c === 'menu' && label === 'glassStyle') return Labels.help('style_' + own.glassStyle);
       if (spec.c === 'menu' && label === 'lookMode') return own.lookMode !== 'match' ? Labels.help('mode_' + own.lookMode)
         : Glass.tone() ? Labels.help('toneNow').replace('{c}', Labels.value('menuColor', Glass.tone())).replace('{n}', inputName()) : Labels.help('toneNone');
@@ -272,10 +279,11 @@
       var k = d.max !== undefined ? 'number' : d.values.length === 2 && d.values.every(function (x) { return /^(on|off|true|false)$/.test(String(x)); }) ? 'switch' : 'choice';
       if (k !== kind) build(k);
       if (k === 'number') {
-        text(parts.num, String(v)); ends(Number(v) <= d.min, Number(v) >= d.max);
+        text(parts.num, !spec.lamp ? String(v) : v ? v + '%' : Labels.value('', 'off')); ends(Number(v) <= d.min, Number(v) >= d.max);
         var part = d.min < 0 ? Number(v) / d.max : (Number(v) - d.min) / (d.max - d.min);
         parts.fill.style.transform = 'scaleX(' + part + ')';
-        if (spec.big) row.el.style.setProperty('--part', part);
+        if (spec.big || spec.lamp) row.el.style.setProperty('--part', part);
+        if (spec.lamp) row.el.classList.toggle('lit', part > .08);
       } else if (k === 'switch') {
         text(parts.value, Labels.value(spec.k, isOn(v) ? 'on' : 'off'));
         parts.switch.classList.toggle('on', isOn(v)); ends(!isOn(v), isOn(v));
@@ -288,6 +296,7 @@
         ends(i <= 0, i === list.length - 1);
       }
       if (spec.pinned) fit();
+      if (spec.lamp) { var room = row.el.querySelector('.icon'), look = Hue ? Hue.icon(spec.slot) : ''; if (room && room.look !== look) { room.look = look; room.innerHTML = look; } }
     };
     // In the narrow quick menu a long name wins from the slider, or from the word beside a switch.
     // Measured with both arrows there, so that nothing is cut when the row is selected.
@@ -348,7 +357,7 @@
       if (spec.press) return spec.press();
       if (info) return info.press && info.press(spec, row);
       if (spec.launch) return leaveTo(spec.launch);
-      whenKnown(row, function () { if (kind === 'switch') row.toggle(); else if (kind === 'choice') openList(row); });
+      whenKnown(row, function () { if (kind === 'switch') row.toggle(); else if (spec.lamp) Hue.flip(spec.slot); else if (kind === 'choice') openList(row); });
     };
     row.point = function (e) {   // pointer click
       if (kind && kind !== 'switch' && parts.prev.contains(e.target)) row.nudge(-1);
@@ -435,6 +444,7 @@
   var inGame = quickRows.filter(function (r) { return r.spec.game; }).map(function (r) { return specId(r.spec); });
   var underGame = rule();   // only the longer list of the game view is split in two
   quick({ c: 'sound', k: 'soundMode', name: 'sound' }, 'sound');
+  quick({ act: 'lights' }, 'lights');
   quick({ name: 'screenOff', press: function () {
     // Late enough that releasing the OK button does not wake the screen again.
     close(TV.screenOff, 450);
@@ -621,6 +631,8 @@
     if (now) { askName(ctx.app); desc.menu.lookFor.values = places(); }
     themesOpen = now; redress();
   }
+  function showTabs() { tabs[PAGES.map(function (p) { return p.id; }).indexOf('lights')].hidden = own.hue !== 'on' || !TV.canHue; }
+  showTabs();
   function showPage(i) {
     pages[current].view.hidden = true; tabs[current].classList.remove('current');
     current = i;
@@ -633,7 +645,7 @@
     pageTimer = setTimeout(function () {
       if (!opened || mode !== 'full' || current !== i) return;
       var id = PAGES[i].id;
-      if (id === 'network') Net.read(); else if (id === 'info') readAbout(); else if (id === 'sound') readPaired();
+      if (id === 'network') Net.read(); else if (id === 'info') readAbout(); else if (id === 'sound') readPaired(); else if (id === 'lights') Hue.read();
       read(pages[i].rows).then(updateAll);
     }, 250);
   }
@@ -706,7 +718,7 @@
   function layout() {
     if (list) return [].map.call(list.box.children, function (e) { return [e]; });
     function els(rows) { return usable(rows).map(function (r) { return [r.el]; }); }
-    if (mode === 'full') return zone === 'rail' ? tabs.map(function (t) { return [t]; }) : els(pages[current].rows);
+    if (mode === 'full') return zone === 'rail' ? tabs.filter(function (t) { return !t.hidden; }).map(function (t) { return [t]; }) : els(pages[current].rows);
     var c = [].slice.call(grid.children), out = [];
     var wide = main.classList.contains('compact') || Glass.on() ? 4 : 2;
     for (var i = 0; i < c.length; i += wide) out.push(c.slice(i, i + wide));
@@ -908,6 +920,7 @@
     }; }).concat([function () { startLive(); },
       function () { return of('sound').then(updateAll); }, function () { return of('time').then(updateAll); },
       Net.status,
+      function () { return Hue.read(); },
       function () { return TV.clock().then(function (r) { region = r; drawClock(); }).catch(function () {}); }
     ]);
     return new Promise(function (ok) {
@@ -1128,6 +1141,76 @@
   var seen = recollect('quickMenuSeen');
   seen.by = seen.by || {}; seen.last = seen.last || {}; seen.light = seen.light || {};
   seen.tone = seen.tone || {}; seen.line = seen.line || {};   // the sound heard with a picture, and the picture last seen in a mode
+  /* ---- the lights in the rooms, through the Hue Bridge ---- */
+  var ROOMS = {
+    bed: '<path d="M3.500 18.500v-5a2 2 0 012-2h13a2 2 0 012 2v5M3.500 16h17M6 11.500V8a2 2 0 012-2h8a2 2 0 012 2v3.500"/>', sofa: '<path d="M5.500 11V8.500a2 2 0 012-2h9a2 2 0 012 2V11M5.800 14v-1.200a1.900 1.900 0 10-2.300 1.800V18h17v-3.400a1.900 1.900 0 10-2.300-1.800V14z"/>',
+    bath: '<path d="M3.500 12.500h17v1.500a4.500 4.500 0 01-4.500 4.500H8A4.500 4.500 0 013.500 14zM6 12.500V6.800a2 2 0 014 0M7.500 18.500V20M16.500 18.500V20"/>', food: '<path d="M7.500 4v6a2 2 0 01-4 0V4M5.500 12v8M5.500 4v5M17 20v-6h-2.500c0-5 .8-8.500 2.500-10z"/>',
+    desk: '<rect x="3.500" y="5" width="17" height="11" rx="2"/><path d="M12 16v3.500M8.500 19.500h7"/>', lamp: '<path d="M8.500 4h7l3 7.500h-13zM12 11.500V20M8.500 20h7"/>'
+  };
+  function kindOf(k) { return /bed|nursery|guest/.test(k) ? 'bed' : /living|lounge|tv|recreation|man_cave/.test(k) ? 'sofa' : /bath|toilet/.test(k) ? 'bath' : /kitchen|dining/.test(k) ? 'food' : /office|studio|computer|gym/.test(k) ? 'desk' : 'lamp'; }
+  var Hue = (function () {
+    var now = seen.hue || { linked: false, rooms: [], sync: '' }, wrong = '', touched = {}, last = {}, timer = 0, reading = false;
+    function on() { return own.hue === 'on' && TV.canHue; }
+    function onPage() { return opened && mode === 'full' && PAGES[current].id === 'lights'; }
+    function put(i, r) { vals.hue['room' + i] = r.dim ? (r.on ? Math.max(1, r.bri) : 0) : r.on ? 'on' : 'off'; }
+    function draw() {
+      vals.hue = {}; desc.hue = {};
+      now.rooms.forEach(function (r, i) {
+        put(i, r); if (r.on && r.bri) last[r.id] = r.bri;
+        desc.hue['room' + i] = r.dim ? { visible: true, active: true, min: 0, max: 100 } : { visible: true, active: true, values: ['on', 'off'] };
+      });
+    }
+    function show() { draw(); updateAll(); }
+    function take(s) {
+      var was = {}; wrong = '';
+      now.rooms.forEach(function (r) { was[r.id] = r; });
+      now = { linked: !!s.linked, sync: s.sync || '', rooms: (s.rooms || []).slice(0, 20).map(function (r) { return Date.now() - (touched[r.id] || 0) < 2500 && was[r.id] || r; }) };   // what was changed a moment ago is truer than what the bridge says
+      seen.hue = now; show();
+    }
+    function failed(e) { wrong = e.why === 'refused' || e.why === 'unlinked' ? 'refused' : 'gone'; if (wrong === 'refused') now = { linked: false, rooms: [], sync: '' }; show(); }
+    function read() {
+      clearTimeout(timer);
+      if (!on() || reading) return Promise.resolve();
+      reading = true;
+      return TV.hue({ do: 'look' }).then(take, failed).then(function () { reading = false; if (onPage()) timer = setTimeout(function () { if (onPage()) read(); }, 2500); });
+    }
+    function send(r) {
+      touched[r.id] = Date.now();
+      TV.hue({ do: 'set', id: r.id, on: r.on, bri: r.dim && r.on ? r.bri : undefined }).then(function () { touched[r.id] = Date.now(); }, function (e) { touched[r.id] = 0; if (e.why === 'refused') failed(e); else read(); });
+    }
+    function change(i, v) { var r = now.rooms[i]; if (!r) return; if (r.on && r.bri) last[r.id] = r.bri; r.on = v === 'on' || v > 0; if (v > 0) r.bri = v; put(i, r); send(r); }
+    draw();
+    return {
+      read: read, linked: function () { return on() && now.linked; }, syncing: function () { return on() && now.linked && !!now.sync; },
+      name: function (i) { return (now.rooms[i] || {}).name || ''; }, icon: function (i) { return ROOMS[kindOf((now.rooms[i] || {}).kind || '')]; },
+      write: function (k, v) { change(Number(k.slice(4)), v); },
+      flip: function (i) { var r = now.rooms[i]; if (r) { change(i, r.on ? 0 : last[r.id] || r.bri || 100); updateAll(); } },
+      short: function () {
+        if (!on()) return null;
+        var n = now.rooms.filter(function (r) { return r.on; }).length;
+        return plain(!now.linked ? Labels.name('connect') : now.sync ? Labels.name('hueSyncing') : n ? Labels.name('lampsOn').replace('{n}', n) : Labels.name('lampsOff'));
+      },
+      trouble: function () { return !on() ? '' : !now.linked ? Labels.name('hueConnect') : wrong ? Labels.name('hueGone') : ''; },
+      stop: function () { var id = now.sync; now.sync = ''; updateAll(); TV.hue({ do: 'stop', id: id }).catch(function () {}).then(function () { setTimeout(read, 700); }); },
+      forget: function () { now = { linked: false, rooms: [], sync: '' }; seen.hue = now; show(); TV.hue({ do: 'forget' }).catch(function () {}); },
+      mend: function (row) { if (now.linked) return read(); connect(row); }
+    };
+    // The round button on the bridge lets in whoever asks within half a minute of it.
+    function connect(row) {
+      openView(row, Labels.name('hueConnect')); list.note = Labels.help('huePress');
+      var mine = list, e = option(Labels.name('searching'), closeList), end = Date.now() + 120000;
+      setFocus(e); drawHelp();
+      (function again() {
+        if (list !== mine || !opened) return;
+        TV.hue({ do: 'link' }).then(function (s) { take(s); if (list === mine) { closeList(); var first = usable(pages[current].rows)[0]; if (first) setFocus(first.el); } }, function (x) {
+          if (list !== mine) return;
+          if (x.why === 'press') { text(e.firstChild, Labels.name('hueWaiting')); if (Date.now() < end) return setTimeout(again, 1500); }
+          text(e.firstChild, Labels.name(x.why === 'none' ? 'hueNone' : x.why === 'press' ? 'hueLate' : 'failed'));
+        });
+      })();
+    }
+  })();
+
   /* A film in Dolby Vision has a picture mode, and a brightness, of its own. When one starts or ends, the menu would show the
      brightness of the other until the TV has been quiet for a moment (see doubt). So the last one of each is remembered, and
      shown at once. Only shown: changing it still waits for what the TV says. Not right after a change of input, when the TV
