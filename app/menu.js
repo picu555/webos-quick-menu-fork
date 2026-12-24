@@ -828,8 +828,10 @@
   var direct = false;   // opened on the full panel from outside, as from a home screen: Back leaves instead of showing the quick menu
   // It starts at the first page, with the cursor on its icon, so that any other page is a press or two away. Only who asks
   // for a page, as with the Wi-Fi icon, is taken into it.
+  var straight = -1, pointing = false;   // the page that was asked for in the quick menu: Back returns there at once. pointing: the pointer was used last
   function openFull(page, quiet) {
     var enter = page >= 0;
+    straight = enter ? page : -1;
     full.hidden = false;
     $('#quick').classList.add('away'); full.classList.remove('away');
     mode = 'full'; zone = 'page';
@@ -946,7 +948,8 @@
   function toRail() { zone = 'rail'; setFocus(tabs[current]); }
   function back() {
     if (list) closeList();
-    else if (mode === 'full') { if (zone === 'page') toRail(); else if (direct) close(); else closeFull(); }
+    // With the pointer the icons are no step on the way: it would select the page again as soon as it moves a little.
+    else if (mode === 'full') { if (zone === 'page' && !pointing && current !== straight) toRail(); else if (direct) close(); else closeFull(); }
     else close();
   }
 
@@ -1525,7 +1528,7 @@
     var mine = ++session;
     clearTimeout(closing);
     if (leaving) { TV.hide(); leaving(); arrive(); }   // reopened before the slide ended: the chosen input still has to come up
-    opened = true; moved = ready = false; letGo();
+    opened = true; moved = ready = pointing = false; letGo();
     // What the TV decided while the menu was hidden is there from the first picture.
     if (unsure && calm()) { var was = ctx.pictureMode; trust(); if (was !== ctx.pictureMode) updateAll(); }
     else if (unsure) { clearTimeout(calmTimer); calmTimer = setTimeout(decided, 100); }
@@ -1606,6 +1609,7 @@
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode, used = true;
     if (!opened) return;
+    if (k >= KEY.LEFT && k <= KEY.DOWN) pointing = false;
     if (focus && focus.input && (k === KEY.LEFT || k === KEY.RIGHT)) return;   // moves the text cursor
     if (k === KEY.UP) move(0, -1);
     else if (k === KEY.DOWN) move(0, 1);
@@ -1631,6 +1635,7 @@
 
   function hit(t, sel) { return t.closest ? t.closest(sel) : null; }
   document.addEventListener('mousemove', function (e) {
+    if (opened) pointing = true;
     var i = opened && hit(e.target, '.item');
     if (!i || i === focus || (i.row && !i.row.usable())) return;
     moved = true;
