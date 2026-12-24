@@ -1,16 +1,42 @@
 # webOS Quick Menu
 
 > [!NOTE]
-> **This is a fork** of [Luciano-Gert/webos-quick-menu](https://github.com/Luciano-Gert/webos-quick-menu). The menu itself is the work of its author and contributors; everything below is their page, and its install links install the original.
->
-> The fork adds a **Glass theme**, on the branch [`glass-theme`](https://github.com/picu555/webos-quick-menu-fork/tree/glass-theme):
-> - **Theme page:** Black (the original look, still the default) or Glass, a see-through panel out of the top left corner
-> - **Glass style:** Clear, Smoke, Floating, Fade or Light, each with a **Transparency** setting
-> - Colored icons for the settings, in the Glass theme
-> - The name of your network when you select the Wi-Fi icon, in the Glass theme
-> - A gaming PC logo for an input
->
-> Tested with the project's simulated TV, and on one real TV: an LG C6 with webOS 26. Made with help from Claude, an AI assistant.
+> **This is a fork** of [Luciano-Gert/webos-quick-menu](https://github.com/Luciano-Gert/webos-quick-menu), which made the menu. This part is about what the fork adds. Everything below the line is the original's own page, and its install links install the original.
+
+## What this fork adds
+
+All of it is on the branch [`glass-theme`](https://github.com/picu555/webos-quick-menu-fork/tree/glass-theme).
+
+![The five glass styles: Clear, Smoke, Floating, Fade and Light](docs/glass/glass-styles.jpg)
+
+- **Theme page:** switch between **Black**, the original look and still the default, and **Glass**, a see-through menu inspired by the Apple TV
+- **Five glass styles:** Clear, Smoke, Floating (no panel, only its pieces), Fade (no edge) and Light. The video stays live behind all of them
+- **Transparency:** from almost solid to almost clear
+- **New design for every page** in the Glass theme: colored icons, round rows, a brightness slider as wide as the menu, and four inputs in one line
+
+![The Theme page in Fade, the picture page in Floating, and the gaming view in Clear](docs/glass/settings-and-gaming.jpg)
+
+- **Wi-Fi name:** select the Wi-Fi icon to see which network the TV is on, in the Glass theme
+- **Gaming PC logo:** a ready-made logo for an input, in both themes
+
+<img src="docs/glass/wifi-name.jpg" width="430" alt="The name of the network under the Wi-Fi icon"> <img src="docs/glass/pc-logo.jpg" width="430" alt="The gaming PC logo">
+
+- **Fix, in both themes:** the OLED brightness no longer shows the old value for a moment when a film in HDR or Dolby Vision has started or ended since the menu was last open
+
+**Tested** with the project's simulated TV and on one real TV, an LG C6 with webOS 26. The brightness fix has only been tested with the simulated TV so far.
+
+**To install it** on a rooted TV with webOS 26, [connect over SSH](#connect-over-ssh) and paste this. Then open the gear, *Theme*, and choose *Glass*.
+
+```sh
+cd /tmp && curl -L https://github.com/picu555/webos-quick-menu-fork/archive/refs/heads/glass-theme.tar.gz | tar xz
+cd webos-quick-menu-fork-glass-theme && sh install.sh
+```
+
+`sh install.sh` alone installs only the menu. If you use the other parts as well, name them as described [below](#webos-26-with-ssh).
+
+Made with help from Claude, an AI assistant. The scenes behind the menu are photos from [Unsplash](https://unsplash.com/license), by Aniket Deole and Ashim D'Silva.
+
+---
 
 A fast, pure black replacement for the quick menu and the settings of rooted LG TVs. It opens with the **Settings button** of your remote, exactly where LG's menu used to.
 
