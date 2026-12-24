@@ -390,13 +390,26 @@
       if (x.video !== undefined) seenTv.video = x.video;
       if (unsure) {
         Object.assign(heldLive, x);
+        if (plainly()) { if (x.video) takeVideo(x.video); if (x.audio) live.audio = x.audio; quickLine(); }
         if (x.fps && !hero.hidden) { live.fps = x.fps; text(hero.children[0].firstChild, String(x.fps)); }
         return;
       }
+      if (x.video && plainly()) takeVideo(x.video);
       Object.assign(live, x);
+      if (!ready && plainly()) quickLine();
       if (ready) { if (mode === 'quick') drawView(); else if (PAGES[current].id === 'info') updateAll(); }
     });
   }
+  /* The line at the bottom does not have to wait for the rest: what is on screen is certain at once, only the picture mode
+     is not. The sound comes later than the picture, so the one last heard with such a picture is shown until then. Not in a
+     game mode, where the whole view depends on it, and not right after a change of input. */
+  function plainly() { return !blind && !gaming() && Date.now() - cameAt > LONGEST; }
+  function sort(v) { return [ctx.app, v.width, v.height, Math.round(v.frameRate || 0), rangeName((v.videoInfo || {}).hdrType)].join(' '); }
+  function takeVideo(v) {
+    if (live.video && sort(live.video) !== sort(v) && seen.tone[sort(v)]) live.audio = seen.tone[sort(v)];
+    live.video = v;
+  }
+  function quickLine() { if (mode === 'quick') drawLine(true); }
   function endLive() { if (stopLive) stopLive(); stopLive = null; }
 
   function tag(kind, word, logo) {
@@ -744,7 +757,7 @@
 
   /* ---- reading the TV: on opening and after a change, nothing runs while hidden ---- */
   function read(rows) {
-    var groups = {}, mine = session;
+    var groups = {}, mine = session, now = turn;
     rows.forEach(function (r) {
       var s = r.spec;
       if (!s.k || local[s.c] || guarded(s.c)) return;   // read once it is certain: see decided
@@ -756,7 +769,7 @@
       var g = groups[id];
       if (id.slice(-1) === '@' && !g.app) return;
       return Promise.all([TV.get(g.c, g.keys, g.app), TV.describe(g.c, g.keys, g.app)]).then(function (r) {
-        if (guarded(g.c)) return;   // the input changed in the meantime
+        if (guarded(g.c) || (byMode(g.c) && now !== turn)) return;   // the input or the picture mode changed in the meantime
         var v = r[0].values, dim = r[0].dimension;
         Object.keys(v).forEach(function (k) { if (TV.busy(g.c, k)) delete v[k]; });
         put(vals, g.c, v); put(desc, g.c, r[1]);
@@ -1030,6 +1043,7 @@
   // corrected a moment later. Nothing is changed from them: see whenKnown.
   var seen = recollect('quickMenuSeen');
   seen.by = seen.by || {}; seen.last = seen.last || {}; seen.light = seen.light || {};
+  seen.tone = seen.tone || {}; seen.line = seen.line || {};   // the sound heard with a picture, and the picture last seen in a mode
   /* A film in Dolby Vision has a picture mode, and a brightness, of its own. When one starts or ends, the menu would show the
      brightness of the other until the TV has been quiet for a moment (see doubt). So the last one of each is remembered, and
      shown at once. Only shown: changing it still waits for what the TV says. Not right after a change of input, when the TV
@@ -1039,6 +1053,7 @@
   function foresee(x) {
     var key = lightKey(x.mode, x.dimension.dynamicRange), v = seen.light[key], fresh = key !== litBy;
     litBy = key;
+    if (fresh && seen.line[key] && plainly()) { takeVideo(seen.line[key]); quickLine(); }
     if (!fresh || v === undefined || blind || !vals.picture || Date.now() - cameAt < LONGEST || TV.busy('picture', 'backlight')) return;
     vals.picture.backlight = v;
     updateAll();   // also while closed: it opens with what is drawn already
@@ -1053,6 +1068,10 @@
     });
     if (ctx.app && !unsure && !blind) seen.by[seen.last[ctx.app] = slot(ctx.app)] = { vals: v, desc: d, ctx: Object.assign({}, ctx), video: live.video, vrr: live.vrr, audio: live.audio, fps: live.fps };
     if (ctx.app && !unsure && !blind && vals.picture && vals.picture.backlight !== undefined) seen.light[lightKey(ctx.pictureMode, ctx.range)] = vals.picture.backlight;
+    if (ctx.app && !unsure && !blind && !gaming() && live.video) {
+      seen.line[lightKey(ctx.pictureMode, ctx.range)] = live.video;
+      if (live.audio) seen.tone[sort(live.video)] = live.audio;
+    }
     seen.app = ctx.app; seen.inputs = inputs; seen.region = region; seen.net = Net.state();
   }
   // The input chosen here is where the next opening will be: have it drawn by then.
@@ -1096,8 +1115,19 @@
       if (!here(x)) return;
       foresee(x);
       if (blind) { takeMode(x); updateAll(); }   // the first thing the TV says about it is not a change
+      if (!unsure && plainly() && !/game/i.test(x.mode)) return settle(x);
       if (unsure || (x.mode !== ctx.pictureMode && !TV.busy('picture', 'pictureMode'))) doubt();
     });
+  }
+  /* On the same input, and with no game about, there is nothing to be in doubt about: a film has started or ended. It is
+     taken at once, and what was read before it no longer counts. */
+  var turn = 0;
+  function settle(x) {
+    if (TV.busy('picture', 'pictureMode') || (x.mode === ctx.pictureMode && (x.dimension.dynamicRange || '') === ctx.range)) return;
+    turn++;
+    Object.keys(known).forEach(function (k) { if (byMode(k.split('.')[0])) delete known[k]; });
+    takeMode(x); updateAll();
+    if (opened) read((mode === 'full' ? visibleRows() : []).concat(quickRows)).then(updateAll);
   }
   function fill(m) { Object.keys(m.vals).forEach(function (c) { put(vals, c, m.vals[c]); put(desc, c, m.desc[c]); }); }
   function recall(app) {
@@ -1139,6 +1169,8 @@
     function come() {
       if (!still(mine)) return;
       document.body.classList.add('open');
+      // The one thing asked while the panel still moves: a film may have changed the picture without a word from the TV.
+      requestAnimationFrame(function () { TV.video().then(function (v) { if (still(mine) && v && plainly()) { takeVideo(v); quickLine(); } }).catch(function () {}); });
       settled(function () {
         if (direct && still(mine)) readFull();
         refresh(mine).then(function () { if (still(mine) && mode === 'quick' && !list && !moved) setFocus(start()); });
