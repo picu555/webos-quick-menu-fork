@@ -56,10 +56,10 @@ They are in the gear, under *Theme*. Only what does something for the chosen loo
 
 Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many are on, and one press opens them.
 
-![Lights in the quick menu, and the page with the rooms](docs/glass/lights.jpg)
+![The page with the rooms, and all colors for one of them](docs/glass/lights.jpg)
 
 - **Every room has a switch and a brightness:** OK turns it on or off, left and right make it darker or brighter. With the pointer, click the switch or the slider
-- **Colors** are right under each room that is on: four whites and seven colors, as far as its lamps can show them
+- **Colors** are right under each room that is on, and the last dot opens all of them: a field with every color, a bar for the whites and one for the brightness. The light follows while you move. Lamps that can only be dimmed get no colors
 - **Hue Sync:** the rooms it is using say so, because they listen to nobody else meanwhile. There is a row to stop it. Starting it again is up to the Hue Sync app
 - **No power:** a room the bridge cannot reach says so, for example when its wall switch is off
 - **Set up once:** turn on *Hue lights* in the gear, under *Menu*, open *Lights*, choose *Connect your Hue Bridge* and press the round button on the bridge
