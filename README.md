@@ -1,5 +1,100 @@
 # webOS Quick Menu
 
+> [!NOTE]
+> **This is a fork** of [Luciano-Gert/webos-quick-menu](https://github.com/Luciano-Gert/webos-quick-menu), which made the menu. This part is about what the fork adds. Everything below the line is the original's own page, and its install links install the original.
+
+## What this fork adds
+
+More looks for the menu, your Philips Hue lights in it, less waiting, and names and logos that fit your devices. The original Black look stays the default, and nothing of the original is taken away. All of it is on the branch [`glass-theme`](https://github.com/picu555/webos-quick-menu-fork/tree/glass-theme).
+
+**[New looks](#new-looks) · [A look for each input](#a-look-for-each-input) · [New settings](#new-settings) · [Lights](#lights) · [Faster](#faster-in-every-look) · [Names and logos](#names-and-logos) · [Install](#install-the-fork)**
+
+### New looks
+
+**Glass** is a second theme next to Black, inspired by the Apple TV menu, with six styles. The video stays live behind the see-through ones.
+
+![The six glass styles: Clear, Smoke, Floating, Fade, Light and Side panel](docs/glass/glass-styles.jpg)
+
+| Style | What it is |
+|---|---|
+| **Clear** | One see-through panel |
+| **Smoke** | Dark at the edge of the screen, clearer to the middle |
+| **Floating** | No panel, only its pieces |
+| **Fade** | No edge: it fades into the picture |
+| **Light** | White glass with dark writing |
+| **Side panel** | Solid and round, along a whole side of the screen, with the date |
+
+**Menu color** goes over any of them: silver, blue, green, red or purple.
+
+### A look for each input
+
+*Look for each input* has three choices:
+
+- **Same for all:** one look, whatever is on
+- **Match my input:** the menu takes the color of the device that is on by itself. Silver for an Apple TV or a Mac, blue for a PlayStation, purple for a PC, red for a Switch
+- **I choose:** every input can have its own theme, style, color, transparency and position. For example a blue side panel for the PlayStation and Black for the PC. The **home screen** can have its own as well, LG's or Glasshouse's, and so can any app: open it, then the menu, and it is in the list
+
+![Match my input in Fade and in Side panel, on an Apple TV, a PlayStation, a PC and a Switch](docs/glass/match-my-input.jpg)
+
+### New settings
+
+They are in the gear, under *Theme*. Only what does something for the chosen look is shown, and the line at the bottom says what is happening.
+
+| Setting | Black | Clear, Smoke, Floating, Fade, Light | Side panel |
+|---|:---:|:---:|:---:|
+| **Menu position**, left or right | ✓ | ✓ | ✓ |
+| **Same for all** and **I choose** | ✓ | ✓ | ✓ |
+| **Match my input** | | ✓ | ✓ |
+| **Menu color** (Match my input picks it for you) | | ✓ | ✓ |
+| **Transparency** | | ✓ | |
+
+![The Theme settings with Match my input, and with a look chosen for the PlayStation 5](docs/glass/look-per-input.jpg)
+
+![Picture settings in Side panel, and the gaming view in Clear](docs/glass/settings-and-gaming.jpg)
+
+### Lights
+
+Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many are on, and one press opens them.
+
+![Lights in the quick menu, and the page with the rooms](docs/glass/lights.jpg)
+
+- **Left and right** make a room darker or brighter, **OK** turns it on or off
+- **Hue Sync:** while it is running there is a row to stop it. Starting it again is up to the Hue Sync app
+- **Set up once:** turn on *Hue lights* in the gear, under *Menu*, open *Lights*, choose *Connect your Hue Bridge* and press the round button on the bridge
+- **Made for** the white square Hue Bridge and the Bridge Pro. The TV talks to the bridge directly at home; only finding it may ask Hue's own list of bridges. The key stays on the TV, readable by root alone. Not on [older TVs](#older-tvs)
+
+### Faster, in every look
+
+- **When a film starts or ends,** the brightness, the picture mode and the line at the bottom (resolution, Hz, HDR, sound) used to follow almost two seconds later. Now they are right when the menu opens, or within about a quarter of a second the first time (measured on the simulated TV)
+- **OLED brightness** no longer shows the old value first and then jumps
+
+### Names and logos
+
+- **Names from Glasshouse:** if you use [Glasshouse](https://github.com/rorygallagher2024/glasshouse), the menu shows the input names you typed there and picks the logos that match. A new name is in the menu within about a minute
+- **Gaming PC logo:** a ready-made logo for a PC
+- **Wi-Fi name:** select the Wi-Fi icon to see which network the TV is on, in Glass
+
+<img src="docs/glass/wifi-name.jpg" width="430" alt="The name of the network under the Wi-Fi icon"> <img src="docs/glass/pc-logo.jpg" width="430" alt="The gaming PC logo">
+
+### Tested
+
+With the project's simulated TV, and on one real TV, an LG C6 with webOS 26. Menu position, Menu color, the look for each input and Lights have only been tested with the simulated TV so far, and Lights with a simulated bridge.
+
+### Install the fork
+
+**To install it** on a rooted TV with webOS 26, [connect over SSH](#connect-over-ssh) and paste this. Then open the gear, *Theme*, and choose *Glass*.
+
+```sh
+cd /tmp && curl -L https://github.com/picu555/webos-quick-menu-fork/archive/refs/heads/glass-theme.tar.gz | tar xz
+cd webos-quick-menu-fork-glass-theme && sh install.sh
+```
+
+`sh install.sh` alone installs only the menu. If you use the other parts as well, name them as described [below](#webos-26-with-ssh).
+
+Made with help from Claude, an AI assistant. The scenes behind the menu are photos from [Unsplash](https://unsplash.com/license), by Aniket Deole and Ashim D'Silva.
+
+---
+
 A fast, pure black replacement for the quick menu and the settings of rooted LG TVs. It opens with the **Settings button** of your remote, exactly where LG's menu used to.
 
 **Works on webOS 26** (the TV shows it as 11.x). There is also a version for [older TVs](#older-tvs), tested on webOS 4.10. [Will it work on my TV?](#will-it-work-on-my-tv) shows what each one gets.
