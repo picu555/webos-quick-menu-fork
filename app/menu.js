@@ -699,23 +699,31 @@
     draw(); setFocus(hue || !white ? field || white : white); drawHelp();
   }
   function makeTint(i) {
-    var row = lampRow('tint', '<span class="name"></span><div class="dots"></div>', i), dots = row.el.lastChild, shown = '';
+    var row = lampRow('tint', '<span class="name"></span><div class="dots"></div>', i), dots = row.el.lastChild, shown = '', more = false;   // more: on the last dot, which opens all colors. The light stays as it is
     function x() { return Hue && Hue.room(i); }
+    function at(r) { var n = r.tints.map(function (t) { return t.id; }).indexOf(r.tint); return more || n < 0 && (r.ct || r.xy) ? r.tints.length : n; }
     row.label = function () { return Labels.name('tint'); };
-    row.help = function () { return row.el.firstChild.textContent + '. ' + Labels.help('tint'); };
+    row.help = function () { return row.el.firstChild.textContent + '. ' + Labels.help(more ? 'tintAll' : 'tint'); };
     row.update = function () {
       var r = x(), list = r && r.on && !r.busy && !r.lost ? r.tints : [], key = list.map(function (t) { return t.id; }).join();
       row.el.hidden = !list.length; row.el.parentNode.classList.toggle('duo', !!list.length);
       if (!list.length) return;
-      text(row.el.firstChild, r.tint ? Labels.value('tint', r.tint) : Labels.name(r.ct || r.xy ? 'tintOwn' : 'tint'));
+      if (more && focus !== row.el) more = false;
+      text(row.el.firstChild, more ? Labels.name('tintAll') : r.tint ? Labels.value('tint', r.tint) : Labels.name(r.ct || r.xy ? 'tintOwn' : 'tint'));
       if (key !== shown) { shown = key; dots.classList.toggle('few', list.length < 9); dots.innerHTML = list.map(function (t) { return '<i class="dot2" style="background:' + t.show + '"></i>'; }).join('') + '<i class="dot2 more"></i>'; }
-      [].forEach.call(dots.children, function (d, n) { d.classList.toggle('on', list[n] ? list[n].id === r.tint : !r.tint && !!(r.ct || r.xy)); });
+      [].forEach.call(dots.children, function (d, n) { d.classList.toggle('on', n === at(r)); });
     };
     row.steps = function () { return true; };
-    row.nudge = function (by) { var l = x().tints, at = l.map(function (t) { return t.id; }).indexOf(x().tint), to = at < 0 ? (by > 0 ? 0 : l.length - 1) : at + by; if (l[to]) Hue.change(i, { tint: l[to] }); };
-    row.press = function () { openPicker(row, i); };
+    row.nudge = function (by) {
+      var r = x(), l = r.tints, was = at(r), to = was < 0 ? (by > 0 ? 0 : l.length - 1) : was + by;
+      if (to < 0 || to > l.length) return;
+      more = to === l.length;
+      if (!more && l[to].id !== r.tint) Hue.change(i, { tint: l[to] }); else updateAll();
+    };
+    row.press = function () { more = false; row.update(); openPicker(row, i); };
     row.point = function (e) {
       var hit = [].filter.call(dots.children, function (d) { var b = d.getBoundingClientRect(); return e.clientX >= b.left - 5 && e.clientX <= b.right + 5; })[0], t = hit && x().tints[[].indexOf.call(dots.children, hit)];
+      more = false;
       if (t) Hue.change(i, { tint: t }); else row.press();
     };
     return row;
@@ -1279,9 +1287,12 @@
       return [X / t, Y / t].map(function (v) { return Math.round(v * 10000) / 10000; });
     }
     function near(p) {
-      var best = { h: 0, s: 1 }, far = 9;
-      for (var h = 0; h < 120; h++) for (var s = 1; s <= 20; s++) { var q = xy(h / 120, s / 20), d = Math.pow(q[0] - p[0], 2) + Math.pow(q[1] - p[1], 2); if (d < far) { far = d; best = { h: h / 120, s: s / 20 }; } }
-      return best;
+      var H = 0, S = 20, far = 9;
+      function look(h, s) { var q = xy((h + 120) % 120 / 120, s / 20), d = Math.pow(q[0] - p[0], 2) + Math.pow(q[1] - p[1], 2); if (d < far) { far = d; H = (h + 120) % 120; S = s; } }
+      var h, s, a, b;
+      for (h = 0; h < 120; h += 6) for (s = 2; s <= 20; s += 3) look(h, s);   // roughly first, then around the best: a TV is slow at this
+      for (var again = 0; again < 2; again++) { a = H; b = S; for (h = a - 6; h <= a + 6; h++) for (s = Math.max(1, b - 3); s <= Math.min(20, b + 3); s++) look(h, s); }
+      return { h: H / 120, s: S / 20 };
     }
     return { xy: xy, near: near, css: function (h, s) { return 'rgb(' + rgb(h, s).map(function (v) { return Math.round(v * 255); }).join(',') + ')'; } };
   })();
@@ -1335,7 +1346,11 @@
         return plain(!now.linked ? Labels.name('connect') : now.sync ? Labels.name('hueSyncing') : n ? Labels.name('lampsOn').replace('{n}', n) : Labels.name('lampsOff'));
       },
       trouble: function () { return !on() ? '' : !now.linked ? Labels.name('hueConnect') : wrong ? Labels.name('hueGone') : ''; },
-      stop: function () { var id = now.sync; now.sync = ''; updateAll(); TV.hue({ do: 'stop', id: id }).catch(function () {}).then(function () { setTimeout(read, 700); }); },
+      stop: function () {   // its lights go off with it
+        var id = now.sync, mine = now.rooms.filter(function (r) { return r.sync; });
+        now.sync = ''; mine.forEach(function (r) { r.on = false; touched[r.id] = Date.now() + 15000; }); updateAll();
+        TV.hue({ do: 'stop', id: id }).catch(function () {}).then(function () { mine.forEach(function (r) { touched[r.id] = 0; }); setTimeout(read, 300); });
+      },
       forget: function () { now = { linked: false, rooms: [], sync: '' }; seen.hue = now; updateAll(); TV.hue({ do: 'forget' }).catch(function () {}); },
       mend: function (row) { if (now.linked) return read(); connect(row); }
     };

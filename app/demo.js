@@ -63,7 +63,7 @@
     else if (o.do === 'link' || (o.do === 'look' && h.linked)) { h.linked = true; r = { linked: true, sync: h.sync, rooms: h.rooms }; }
     else if (o.do === 'look') r = { linked: false };
     else if (o.do === 'set') { if (h.sync && x.sync) r = {}; else if (x.stubborn) r = { error: 'not' }; else { x.on = o.on; if (o.bri) x.bri = o.bri; if (o.ct) { x.ct = o.ct; x.xy = null; } if (o.xy) { x.xy = o.xy; x.ct = 0; } } }
-    else if (o.do === 'stop') h.sync = '';
+    else if (o.do === 'stop') { h.sync = ''; h.rooms.forEach(function (y) { if (y.sync) y.on = false; }); }
     else if (o.do === 'forget') h.linked = h.pressed = false;
     return new Promise(function (ok) { r = JSON.parse(JSON.stringify(r)); setTimeout(function () { ok(r); }, 40); });
   };

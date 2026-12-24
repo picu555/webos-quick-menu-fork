@@ -131,15 +131,36 @@ function rarely() {
   function soft(p) { return p.catch(function () { return []; }); }
   return Promise.all([v2('GET', 'room'), soft(v2('GET', 'entertainment')), soft(v2('GET', 'zigbee_connectivity'))]).then(function (r) { slowAt = Date.now(); return (slow = r); });
 }
+// What Hue Sync has taken over, by the number of a light and of the lamp it is in: they listen to nobody else until it stops.
+function taken(sync, lights, senders) {
+  var owner = {}, busy = {};
+  lights.concat(senders).forEach(function (x) { owner[x.id] = (x.owner || {}).rid; });
+  if (sync) (sync.light_services || []).concat((sync.channels || []).reduce(function (a, c) { return a.concat((c.members || []).map(function (m) { return m.service || {}; })); }, [])).forEach(function (x) { if (owner[x.rid]) busy[owner[x.rid]] = true; busy[x.rid] = true; });
+  return function (l) { return !!(busy[l.id] || busy[(l.owner || {}).rid]); };
+}
+/* Once it is stopped its lights are dark, but the bridge goes on saying they are lit, until somebody switches them. So they are
+   switched off for real, then everybody says the same. Only those lights: another one in the same room stays as it is. */
+function stop(id) {
+  function soft(p) { return p.catch(function () { return []; }); }
+  function pause(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  if (!/^[0-9a-f-]{36}$/.test(id)) return Promise.reject(fail('bad'));
+  function area() { return soft(v2('GET', 'entertainment_configuration')).then(function (all) { return all.filter(function (e) { return e.id === id; })[0]; }); }
+  function over(tries) { return area().then(function (a) { return tries && a && a.status === 'active' ? pause(250).then(function () { return over(tries - 1); }) : null; }); }
+  function off(l) { return v2('PUT', 'light/' + l.id, { on: { on: false } }); }
+  return Promise.all([area(), soft(v2('GET', 'light')), rarely()]).then(function (r) {
+    var is = taken(r[0], r[1], r[2][1]), mine = r[1].filter(is);
+    return v2('PUT', 'entertainment_configuration/' + id, { action: 'stop' }).then(function () { return over(8); }).then(function () {
+      return mine.reduce(function (before, l) { return before.then(function () { return off(l).catch(function () { return pause(500).then(function () { return off(l); }); }).catch(function () {}); }); }, Promise.resolve());
+    });
+  }).then(function () { return {}; });
+}
 function look() {
   function soft(p) { return p.catch(function () { return []; }); }
   return rarely().then(function (rare) {
     return Promise.all([v2('GET', 'grouped_light'), soft(v2('GET', 'light')), soft(v2('GET', 'entertainment_configuration'))]).then(function (r) {
-      var by = {}, owner = {}, busy = {}, lost = {}, sync = r[2].filter(function (e) { return e.status === 'active'; })[0];
+      var by = {}, lost = {}, sync = r[2].filter(function (e) { return e.status === 'active'; })[0];
       r[0].forEach(function (g) { by[g.id] = g; });
-      r[1].concat(rare[1]).forEach(function (x) { owner[x.id] = (x.owner || {}).rid; });
-      // The lights Hue Sync has taken over: they listen to nobody else until it stops.
-      if (sync) (sync.light_services || []).concat((sync.channels || []).reduce(function (a, c) { return a.concat((c.members || []).map(function (m) { return m.service || {}; })); }, [])).forEach(function (x) { if (owner[x.rid]) busy[owner[x.rid]] = true; busy[x.rid] = true; });
+      var busy = taken(sync, r[1], rare[1]);
       rare[2].forEach(function (z) { if (/issue|disconnected/.test(z.status)) lost[(z.owner || {}).rid] = true; });
       return { linked: true, sync: sync ? sync.id : '', rooms: rare[0].map(function (x) {
         var s = (x.services || []).filter(function (y) { return y.rtype === 'grouped_light'; })[0], g = s && by[s.rid], m = x.metadata || {}, has = {};
@@ -151,7 +172,7 @@ function look() {
         return { id: g.id, name: String(m.name || ''), kind: String(m.archetype || ''), on: !!(g.on && g.on.on), dim: !!g.dimming || some(function (l) { return l.dimming; }), bri: Math.round((g.dimming || {}).brightness || 0),
           color: some(function (l) { return l.color; }), white: some(function (l) { return l.color_temperature; }),
           ct: ct && ct.mirek && ct.mirek_valid !== false ? ct.mirek : 0, xy: xy && !(ct && ct.mirek && ct.mirek_valid !== false) ? [xy.x, xy.y] : null,
-          sync: some(function (l) { return busy[l.id] || busy[(l.owner || {}).rid]; }), lost: mine.length > 0 && !some(function (l) { return !lost[(l.owner || {}).rid]; }) };
+          sync: some(busy), lost: mine.length > 0 && !some(function (l) { return !lost[(l.owner || {}).rid]; }) };
       }).filter(Boolean) };
     });
   });
@@ -181,7 +202,7 @@ var DO = {
   look: function () { return me.key ? look() : Promise.resolve({ linked: false }); },
   link: link,
   set: function (q) { return set(String(q.id), q.on, q.bri, q.ct, q.xy); },
-  stop: function (q) { return /^[0-9a-f-]{36}$/.test(q.id) ? v2('PUT', 'entertainment_configuration/' + q.id, { action: 'stop' }).then(function () { return {}; }) : Promise.reject(fail('bad')); },
+  stop: function (q) { return stop(String(q.id)); },
   forget: function () { me = {}; slow = null; try { fs.unlinkSync(KEPT); } catch (e) {} return Promise.resolve({ linked: false }); }
 };
 
