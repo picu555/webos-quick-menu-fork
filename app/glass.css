@@ -13,11 +13,15 @@
 .glass #quick .area{height:auto}
 .glass #quick .view{height:auto;max-height:984px}
 .glass #full{width:780px}
+/* The other styles are only drawn, so they are as live as the video itself: nothing has to be asked of the TV. */
+.glass-smoke .panel{background:linear-gradient(115deg,rgba(18,19,24,var(--tint-dense)) 25%,rgba(18,19,24,var(--tint-thin)))}
+.glass-midnight .panel{background:linear-gradient(160deg,rgba(24,44,104,var(--tint)),rgba(38,20,72,var(--tint)))}
+.glass-ribbed .panel{background:repeating-linear-gradient(90deg,rgba(255,255,255,.13),rgba(255,255,255,.02) 8px,rgba(0,0,0,.2) 19px,rgba(255,255,255,.13) 20px),rgba(26,27,34,var(--tint))}
 .behind{display:none}
 .blurred .behind{display:block;position:absolute;left:0;top:0;width:100%;height:100%;border-radius:48px;overflow:hidden;z-index:-1}
 .blurred .panel{background:transparent}
-.behind canvas{position:absolute;left:-32px;top:-24px;width:1920px;height:1080px;max-width:none}
-.behind canvas:last-child{opacity:0;transition:opacity .22s linear}
+.behind canvas{position:absolute;left:0;top:0;width:780px;height:1030px;max-width:none}
+.behind canvas:last-child{opacity:0;transition:opacity .5s linear;will-change:opacity}   /* as long as FADE in glass.js */
 .behind.front canvas:last-child{opacity:1}
 .behind::after{content:'';position:absolute;left:0;top:0;width:100%;height:100%;border-radius:48px;background:rgba(26,27,34,var(--tint-blur));
   box-shadow:inset 2px 2px 1px rgba(255,255,255,.42),inset -2px -2px 1px rgba(255,255,255,.22),inset 0 0 0 1.5px rgba(255,255,255,.17)}   /* the edge again: this lies over the panel's own */

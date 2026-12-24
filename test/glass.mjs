@@ -10,11 +10,11 @@ const rows=p=>p.evaluate(()=>[...document.querySelectorAll('#full .view:not([hid
 let p=await start({});
 ok('Black is what everybody has',!(await has(p,'glass')));
 await toPage(p,'theme'); ok('Black has no glass settings',(await rows(p)).join()==='Theme',await rows(p));
-await K(p,'ArrowRight'); ok('switched to Glass at once',await has(p,'glass')&&(await V(p))==='Glass',await V(p)); ok('its settings appear',(await rows(p)).join()==='Theme,Transparency,Blur',await rows(p));
+await K(p,'ArrowRight'); ok('switched to Glass at once',await has(p,'glass')&&(await V(p))==='Glass',await V(p)); ok('its settings appear',(await rows(p)).join()==='Theme,Glass style,Transparency',await rows(p));
 const tint=()=>p.evaluate(()=>Number(document.documentElement.style.getPropertyValue('--tint'))), was=await tint();
-await K(p,'ArrowDown','ArrowRight'); ok('more transparency, less tint',(await tint())<was,[was,await tint()]);
+await K(p,'ArrowDown','ArrowDown','ArrowRight'); ok('more transparency, less tint',(await tint())<was,[was,await tint()]);
 await p.evaluate(()=>{Menu.close()}); await p.waitForTimeout(300); await p.evaluate(()=>Menu.open()); await p.waitForTimeout(400); ok('kept for the next time',await has(p,'glass')&&/"theme":"glass"/.test((await files(p)).pop()||''));
-ok('no pictures without Blur',(await pics(p))===0);
+ok('no pictures in the other styles',(await pics(p))===0);
 await toPage(p,'theme'); await K(p,'ArrowUp'); for(let i=0;i<4&&(await F(p))!=='Theme';i++)await K(p,'ArrowDown'); await K(p,'ArrowLeft'); ok('and back to Black',!(await has(p,'glass'))&&(await rows(p)).join()==='Theme',await rows(p)); await p.close();
 
 p=await start({theme:'glass'},600); await shot(p,'quick');
@@ -23,13 +23,17 @@ await K(p,'ArrowRight'); ok('right goes to the next input',(await F(p))==='PS5',
 await K(p,'ArrowUp','ArrowLeft'); await p.waitForTimeout(1000); const tip=()=>p.evaluate(()=>{const t=document.querySelector('#tip.shown');return t?[t.querySelector('b').textContent,t.querySelector('i').textContent]:null}); ok('no name yet after a second',!(await tip()));
 await p.waitForTimeout(1400); ok('the name of the network after two',(await tip())?.join()==='Living room,Online · 5 GHz',await tip()); await shot(p,'wifi'); await K(p,'ArrowRight'); ok('gone when moving on',!(await tip())); await p.close();
 
-p=await start({theme:'glass',blur:'on'},1200); ok('a picture behind the glass',await has(p,'blurred')&&(await pics(p))>1,await pics(p)); await shot(p,'blur');
+p=await start({theme:'glass',blur:'on'},1600); ok('the first name of the setting still counts',await has(p,'glass-frosted')); ok('a picture behind the glass',await has(p,'blurred')&&(await pics(p))>1,await pics(p)); await shot(p,'blur');
 ok('it is drawn',await p.evaluate(()=>[...document.querySelector('#quick .behind canvas').getContext('2d').getImageData(20,20,1,1).data].slice(0,3).some(x=>x>20)));
-await p.evaluate(()=>{DEMO.noPicture=true}); await p.waitForTimeout(700); ok('one missed picture is not seen',await has(p,'blurred')); await p.waitForTimeout(3200); ok('without any: plain glass',!(await has(p,'blurred')));
+await p.evaluate(()=>{DEMO.noPicture=true}); await p.waitForTimeout(250); ok('a missed picture is not seen',await has(p,'blurred')); await p.waitForTimeout(3200); ok('without any: plain glass',!(await has(p,'blurred')));
 await p.evaluate(()=>{DEMO.noPicture=false}); await p.waitForTimeout(3300); ok('and back again',await has(p,'blurred'));
 await p.evaluate(()=>{DEMO.settings.picture.pictureMode.v='game';DEMO.told.forEach(f=>f())}); await p.waitForTimeout(3500); const g=await pics(p); await p.waitForTimeout(700); ok('no pictures while playing',(await pics(p))===g&&!(await has(p,'blurred')),[g,await pics(p)]);
 await p.evaluate(()=>{DEMO.settings.picture.pictureMode.v='cinema';DEMO.told.forEach(f=>f())}); await p.waitForTimeout(3500); ok('again after the game',await has(p,'blurred'));
 await p.evaluate(()=>Menu.close()); await p.waitForTimeout(400); const c=await pics(p); await p.waitForTimeout(900); ok('none while the menu is closed',(await pics(p))===c); await p.close();
+
+for(const s of ['smoke','midnight','ribbed']){ p=await start({theme:'glass',glassStyle:s}); ok(s+' is drawn, not asked for',(await p.evaluate(()=>getComputedStyle(document.querySelector('#quick')).backgroundImage)).includes('gradient')&&(await pics(p))===0); await p.close(); }
+p=await start({theme:'glass'}); await toPage(p,'picture'); const cut=await p.evaluate(()=>[...document.querySelectorAll('#full .view:not([hidden]) .row:not([hidden])')].map(e=>[e.classList.contains('first'),e.classList.contains('last')])); ok('the picture page is one plate, OLED brightness too',cut.filter(x=>x[0]).length===1&&cut.filter(x=>x[1]).length===1&&cut[0][0]&&cut[cut.length-1][1],cut); await p.close();
+p=await start({theme:'glass',glassStyle:'frosted'},1400); await toPage(p,'theme'); ok('the full panel has the picture at once',await p.evaluate(()=>[...document.querySelectorAll('#full .behind canvas')].some(c=>c.getContext('2d').getImageData(20,20,1,1).data[3]))); await p.close();
 
 // Everything fits, in every language, also with three pinned settings during a game
 for(const l of ['en','pt','de']){

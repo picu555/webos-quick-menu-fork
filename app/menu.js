@@ -118,18 +118,18 @@
   }
 
   /* This menu's own settings go through the same rows as the TV's. */
-  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', theme: 'black', transparency: 60, blur: 'off', pins: [] };
+  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', theme: 'black', transparency: 60, glassStyle: 'clear', pins: [] };
   Object.assign(own, recollect('quickMenu'));
   vals.menu = own;
   desc.menu = { menuBrightness: { visible: true, active: true, min: 30, max: 100 }, brightnessStep: choice(['1', '2', '5', '10']), language: choice(['auto', 'de', 'en', 'pt']), shrink: choice(['on', 'off']),
-    theme: choice(['black', 'glass']), transparency: { min: 0, max: 100, active: true }, blur: choice(['on', 'off']) };
+    theme: choice(['black', 'glass']), transparency: { min: 0, max: 100, active: true }, glassStyle: choice(Glass.styles()) };
   function applyOwn() {
     var k = own.menuBrightness / 100, root = document.documentElement.style;
     function grey(r, g, b) { return 'rgb(' + [r, g, b].map(function (x) { return Math.round(x * k); }).join(',') + ')'; }
     root.setProperty('--fg', grey(236, 231, 223)); root.setProperty('--dim', grey(168, 164, 158)); root.setProperty('--faint', grey(119, 115, 109));
     root.setProperty('--line', grey(74, 71, 68)); root.setProperty('--logo', k);
     Glass.apply(own);
-    desc.menu.transparency.visible = Glass.on(); desc.menu.blur.visible = Glass.on() && !!TV.picture;
+    desc.menu.transparency.visible = Glass.on(); desc.menu.glassStyle.visible = Glass.on();
     if (Glass.on()) { root.setProperty('--fg', grey(255, 255, 255)); root.setProperty('--dim', grey(226, 226, 230)); root.setProperty('--faint', grey(190, 190, 196)); }
     Labels.use(own.language);
   }
@@ -556,6 +556,7 @@
     if (page >= 0) { pages[current].view.hidden = true; tabs[current].classList.remove('current'); current = page; }
     full.hidden = false;
     $('#quick').classList.add('away'); full.classList.remove('away');
+    Glass.panel();
     mode = 'full'; zone = 'page';
     showPage(current);
     setFocus(tabs[current]); zone = 'rail';

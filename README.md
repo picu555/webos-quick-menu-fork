@@ -55,7 +55,7 @@ One click away, at the gear: picture, sound, network, gaming, tone and color, mo
 On the full panel's *Theme* page. **Black** is the default. **Glass** is a see-through panel out of the top left corner, with colored icons, and the name of your network when you rest on the Wi-Fi icon for two seconds.
 
 - **Transparency:** from solid gray to almost clear.
-- **Blur:** like frosted glass, on webOS 26. A page on the TV cannot blur the video itself, so while the menu is open the TV takes a small picture of it a few times a second. There is only ever one, in memory, and it is deleted at once. Not while playing, and where the TV gives no picture the glass is simply see-through.
+- **Glass style:** Clear, Smoke, Midnight, Ribbed and, on webOS 26, Frosted. The first four show the video itself. For Frosted, which a page on the TV cannot do with video, the TV takes a small picture about twice a second while the menu is open, so its colors follow the video slowly. There is only ever one, in memory, and it is deleted at once. Not while playing, and where the TV gives no picture it looks like Clear.
 
 ### Network, without leaving the picture
 
