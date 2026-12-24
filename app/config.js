@@ -5,7 +5,7 @@ window.MENU_CONFIG = {
   presets: {
     appletv: { name: 'Apple TV', logo: 'logos/appletv.png', h: 48, match: /apple ?(tv|ott)/i },
     ps5: { name: 'PlayStation 5', short: 'PS5', logo: 'logos/ps5.svg', h: 48, match: /playstation|\bps[345]\b/i },
-    'switch': { name: 'Nintendo Switch', short: 'Switch', logo: 'logos/switch.svg', h: 44, match: /nintendo|\bswitch\b/i },
+    'switch': { name: 'Nintendo Switch', short: 'Switch', logo: 'logos/switch.svg', h: 44, match: /nintendo|\bswitch ?\d?\b/i },
     mac: { name: 'Mac', logo: 'logos/mac.svg', h: 46, match: /\bi?mac(book)?\b/i },
     pc: { name: 'PC', logo: 'logos/pc.svg', h: 42, match: /\bpc\b|\bwindows\b/i }
   },

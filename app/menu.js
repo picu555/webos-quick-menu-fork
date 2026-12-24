@@ -469,9 +469,10 @@
       if (c && c.paint) c.paint(small && !cards[id].classList.contains('current') ? full / 2 : full);
     });
   }
-  // Name and logo of an input: chosen on the logo page, else written in config.js, else recognised by what the TV calls it.
+  // Name and logo of an input: chosen on the logo page, else written in config.js, else the name typed in Glasshouse
+  // (mine/names.js), else recognised by what the TV calls it.
   function look(d) {
-    var mine = (window.MENU_MINE || {})[d.id] || {}, is = seen.is = seen.is || {}, name = d.label || '', known = mine.preset;
+    var mine = (window.MENU_MINE || {})[d.id] || {}, is = seen.is = seen.is || {}, name = d.label || '', typed = (window.MENU_NAMES || {})[d.id], known = mine.preset || (!mine.logo && typed && cfg.recognise(typed));
     if (!known && !mine.logo) {
       // After a restart, or with the device off, the TV only says "HDMI 4" or "N.A Game Console": then it is still what it was.
       if (name && !/^(HDMI[ _-]?\d$|N\.A\b)/i.test(name)) is[d.id] = cfg.recognise(name);
@@ -479,7 +480,8 @@
     }
     // "N.A Game Console": the TV knows what kind of device it is, but not which one
     var kind = /^N\.A\s+(.+)/i.exec(name);
-    return Object.assign(kind ? { name: kind[1], pad: /console/i.test(kind[1]) } : {}, cfg.presets[known], (cfg.inputs || {})[d.id], mine, (mine.name || ((cfg.inputs || {})[d.id] || {}).name) && { short: '' });
+    return Object.assign(kind ? { name: kind[1], pad: /console/i.test(kind[1]) } : {}, cfg.presets[known],
+      typed && (cfg.presets[known] || {}).name !== typed && { name: typed, short: '' }, (cfg.inputs || {})[d.id], mine, (mine.name || ((cfg.inputs || {})[d.id] || {}).name) && { short: '' });
   }
   function drawInputs() {
     inputs.forEach(function (d) {

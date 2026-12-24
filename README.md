@@ -265,6 +265,8 @@ Pick a logo or upload one, set the name and the size, and save. The menu shows i
 
 When changing inputs on webOS 26, your own pictures show a black screen without a logo.
 
+**With Glasshouse,** the menu uses the names you typed there for its home, and picks the logo by them. A new name is in the menu after about a minute. A name from this page goes first.
+
 ## Update or remove
 
 An update keeps your logos and the menu's settings.
