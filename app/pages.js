@@ -83,7 +83,7 @@
       s('option', 'standByLight'), o('lgLogoDisplay'), s('option', 'pointerSpeed'), s('option', 'pointerSize')] },
     { id: 'theme', rows: [s('menu', 'lookMode'), s('menu', 'lookFor'), s('menu', 'theme', { gap: true }), s('menu', 'glassStyle'), s('menu', 'menuColor'), s('menu', 'transparency', { step: 5 }), s('menu', 'panelSide'), { act: 'lookReset', gap: true }] },
     { id: 'lights', rows: [{ act: 'hueState' }, { sync: true }].concat(lamps, { act: 'hueForget' }) },
-    { id: 'menu', rows: [s('menu', 'menuBrightness', { step: 5 }), s('menu', 'shrink'), s('menu', 'brightnessStep'), s('menu', 'language'), s('menu', 'hue', { gap: true })] },
+    { id: 'menu', rows: [s('menu', 'menuBrightness', { step: 5 }), s('menu', 'shrink'), s('menu', 'tvInfo'), s('menu', 'brightnessStep'), s('menu', 'language'), s('menu', 'hue', { gap: true })] },
     { id: 'info', rows: [{ act: 'resolution' }, { act: 'format' }, { act: 'range' }, { act: 'variable' }, { act: 'usage', gap: true }, { act: 'model' }, { act: 'software' },
       { act: 'cleanPixels', gap: true }, { act: 'restart' }, { launch: 'com.palm.app.settings', name: 'openLg' }] }
   ];
