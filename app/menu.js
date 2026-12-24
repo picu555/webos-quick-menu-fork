@@ -219,7 +219,7 @@
   function plain(s) { var e = el(''); e.textContent = s; return e.innerHTML ? '<span class="value">' + e.innerHTML + '</span>' : null; }
   function video(f) { return function () { var v = seenTv && seenTv.video, i = v && (v.videoInfo || {}); return v ? plain(f(v, i)) : null; }; }
   var ACTS = {
-    lights: { show: function () { return Hue && Hue.short(); }, press: function (s, row) { opener = row.el; openFull(PAGES.map(function (p) { return p.id; }).indexOf('lights')); } },
+    lights: { show: function () { return Hue && Hue.short(); }, press: function (s, row) { opener = row.el; openFull(PAGES.map(function (p) { return p.id; }).indexOf('lights'), false, true); } },
     hueState: { title: function () { return Hue ? Hue.trouble() : ''; }, show: function () { return Hue && Hue.trouble() ? '' : null; }, press: function (s, row) { Hue.mend(row); } },
     hueForget: { show: function () { return Hue && Hue.linked() ? '' : null; }, press: function (s, row) { sure(row, 'hueForget', 'hueForgetNow', function () { closeList(); Hue.forget(); }); } },
     lookReset: { show: function () { return own.lookMode === 'each' && own.each[own.lookFor] ? '' : null; }, press: function () { delete own.each[own.lookFor]; redress(); saveOwn(); updateAll(); } },
@@ -702,7 +702,7 @@
     row.help = function () { return Labels.help(Hue && Hue.syncing() ? 'syncOn' : 'syncOff'); };
     row.update = function () {
       var on = !!Hue && Hue.syncing();
-      row.el.hidden = row.el.parentNode.hidden = !(Hue && (on || Hue.hasApp()));
+      row.el.hidden = row.el.parentNode.hidden = !(Hue && (on || Hue.hasApp())); row.el.classList.toggle('idle', !on);
       text(q('.name'), row.label()); text(q('.note'), Labels.value('sync', on ? 'on' : 'off')); text(q('.pill'), Labels.name(on ? 'stop' : 'hueOpen'));
     };
     row.steps = function () { return false; };
@@ -785,6 +785,7 @@
     var v = el('view', '<div class="head"><span></span><span class="where"></span></div><div class="clip"><div class="scroll"></div></div>');
     v.hidden = true;
     v.classList.add('on-' + p.id);
+    if (p.id === 'lights') { v.firstChild.insertBefore(el('arrow', ICON.back), v.firstChild.lastChild); v.firstChild.press = function () { if (full.classList.contains('mini')) back(); }; }
     var scroll = v.querySelector('.scroll'), card;
     var rows = p.rows.map(function (s) {
       var r = s.sync ? makeSync() : s.lamp !== undefined ? makeLamp(s.lamp) : s.tint !== undefined ? makeTint(s.tint) : makeRow(s, s.act === 'hueForget' ? 'unlink' : '');
@@ -829,9 +830,11 @@
   // It starts at the first page, with the cursor on its icon, so that any other page is a press or two away. Only who asks
   // for a page, as with the Wi-Fi icon, is taken into it.
   var straight = -1, pointing = false;   // the page that was asked for in the quick menu: Back returns there at once. pointing: the pointer was used last
-  function openFull(page, quiet) {
+  // small: the page alone, as narrow as the quick menu, like the lists of Picture and Sound
+  function openFull(page, quiet, small) {
     var enter = page >= 0;
     straight = enter ? page : -1;
+    full.classList.toggle('mini', !!small);
     full.hidden = false;
     $('#quick').classList.add('away'); full.classList.remove('away');
     mode = 'full'; zone = 'page';
@@ -945,7 +948,7 @@
     setFocus(line[0] === wifi ? gear : line[Math.min(column, line.length - 1)]);   // the bar is entered at the gear
     if (mode === 'full' && zone === 'rail' && !list) showPage(focus.index);
   }
-  function toRail() { zone = 'rail'; setFocus(tabs[current]); }
+  function toRail() { if (full.classList.contains('mini')) return closeFull(); zone = 'rail'; setFocus(tabs[current]); }
   function back() {
     if (list) closeList();
     // With the pointer the icons are no step on the way: it would select the page again as soon as it moves a little.
