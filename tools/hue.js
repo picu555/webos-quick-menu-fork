@@ -129,7 +129,7 @@ var slow = null, slowAt = 0;
 function rarely() {
   if (slow && Date.now() - slowAt < 30000) return Promise.resolve(slow);
   function soft(p) { return p.catch(function () { return []; }); }
-  return Promise.all([v2('GET', 'room'), soft(v2('GET', 'entertainment')), soft(v2('GET', 'zigbee_connectivity'))]).then(function (r) { slowAt = Date.now(); return (slow = r); });
+  return Promise.all([v2('GET', 'room'), soft(v2('GET', 'entertainment'))]).then(function (r) { slowAt = Date.now(); return (slow = r); });
 }
 // What Hue Sync has taken over, by the number of a light and of the lamp it is in: they listen to nobody else until it stops.
 function taken(sync, lights, senders) {
@@ -157,11 +157,12 @@ function stop(id) {
 function look() {
   function soft(p) { return p.catch(function () { return []; }); }
   return rarely().then(function (rare) {
-    return Promise.all([v2('GET', 'grouped_light'), soft(v2('GET', 'light')), soft(v2('GET', 'entertainment_configuration'))]).then(function (r) {
+    return Promise.all([v2('GET', 'grouped_light'), soft(v2('GET', 'light')), soft(v2('GET', 'entertainment_configuration')), soft(v2('GET', 'zigbee_connectivity'))]).then(function (r) {
       var by = {}, lost = {}, sync = r[2].filter(function (e) { return e.status === 'active'; })[0];
       r[0].forEach(function (g) { by[g.id] = g; });
       var busy = taken(sync, r[1], rare[1]);
-      rare[2].forEach(function (z) { if (/issue|disconnected/.test(z.status)) lost[(z.owner || {}).rid] = true; });
+      // Power cut at the wall: asked for every time. The bridge itself only finds out once a lamp does not answer it.
+      r[3].forEach(function (z) { if (/issue|disconnected/.test(z.status)) lost[(z.owner || {}).rid] = true; });
       return { linked: true, sync: sync ? sync.id : '', rooms: rare[0].map(function (x) {
         var s = (x.services || []).filter(function (y) { return y.rtype === 'grouped_light'; })[0], g = s && by[s.rid], m = x.metadata || {}, has = {};
         if (!g) return null;

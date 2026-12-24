@@ -677,7 +677,7 @@
     row.press = function () {
       var r = x();
       if (r.busy) return ask(row, Labels.name('hueSyncing'), Labels.help('lampSync'), Labels.name('hueStopNow'), function () { closeList(); Hue.stop(); });
-      if (!r.lost) Hue.change(i, { on: !r.on });
+      Hue.change(i, { on: r.lost || !r.on });   // without power it asks the lamps to answer: the bridge finds out sooner that they are back
     };
     // With the pointer: on the slider it is the brightness, anywhere else the switch.
     row.point = function (e) { var at = row.steps() ? inside(track, e) : -1; if (at >= 0) Hue.change(i, { bri: Math.max(1, Math.round(at * 100)) }); else row.press(); };
@@ -1353,7 +1353,7 @@
     function take(s) {
       var was = {}; wrong = '';
       now.rooms.forEach(function (r) { was[r.id] = r; });
-      now = { linked: !!s.linked, sync: s.sync || '', rooms: (s.rooms || []).slice(0, 20).map(function (r) { return Date.now() - (touched[r.id] || 0) < 2500 && was[r.id] || r; }) };   // what was changed a moment ago is truer than what the bridge says
+      now = { linked: !!s.linked, sync: s.sync || '', rooms: (s.rooms || []).slice(0, 20).map(function (r) { var mine = Date.now() - (touched[r.id] || 0) < 2500 && was[r.id]; if (mine) mine.lost = r.lost; return mine || r; }) };   // what was changed a moment ago is truer than what the bridge says
       seen.hue = now; updateAll();
     }
     function failed(e) { wrong = e.why === 'refused' || e.why === 'unlinked' ? 'refused' : 'gone'; if (wrong === 'refused') now = { linked: false, rooms: [], sync: '' }; updateAll(); }
@@ -1372,7 +1372,7 @@
       if (c.bri) q.bri = r.bri = c.bri;
       if (c.tint) { r.ct = c.tint.ct || 0; r.xy = c.tint.xy || null; if (r.ct) q.ct = r.ct; else q.xy = r.xy; }
       touched[r.id] = Date.now(); updateAll();
-      TV.hue(q).then(function () { touched[r.id] = Date.now(); if (c.on && !c.bri && !c.tint) setTimeout(read, 2600); }, function (e) { touched[r.id] = 0; if (e.why === 'refused') failed(e); else read(); });   // it did not do it: show what is true
+      TV.hue(q).then(function () { touched[r.id] = Date.now(); if (!c.bri && !c.tint) setTimeout(read, 2600); }, function (e) { touched[r.id] = 0; if (e.why === 'refused') failed(e); else read(); });   // it did not do it: show what is true
     }
     return {
       read: read, change: change, linked: function () { return on() && now.linked; }, syncing: function () { return on() && now.linked && !!now.sync; }, hasApp: function () { return on() && now.linked && !!seen.syncApp; },
