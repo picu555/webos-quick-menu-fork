@@ -10,7 +10,7 @@
 > - The name of your network when you select the Wi-Fi icon, in the Glass theme
 > - A gaming PC logo for an input
 >
-> Work in progress: tested with the project's simulated TV, and being tried on an LG C6 with webOS 26. Made with help from Claude, an AI assistant.
+> Tested with the project's simulated TV, and on one real TV: an LG C6 with webOS 26. Made with help from Claude, an AI assistant.
 
 A fast, pure black replacement for the quick menu and the settings of rooted LG TVs. It opens with the **Settings button** of your remote, exactly where LG's menu used to.
 
