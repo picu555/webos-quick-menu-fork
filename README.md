@@ -7,9 +7,9 @@
 
 ### Lights
 
-Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many are on, and one press opens them. It works in every theme.
+Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many are on, and one press opens them, as narrow as the lists of Picture and Sound. They are a page of the full panel as well. It works in every theme.
 
-![The page with the rooms, and all colors for one of them](docs/fork/lights.jpg)
+![The quick menu, the rooms, and all colors for one of them](docs/fork/lights.jpg)
 
 - **One card for each room:** its switch, its brightness and its colors together. OK turns it on or off, left and right make it darker or brighter. With the pointer, click the switch, the slider or a color
 - **Every color:** the last dot opens a field with all of them, a bar for the whites and one for the brightness. The light follows while you move. Lamps that can only be dimmed get no colors

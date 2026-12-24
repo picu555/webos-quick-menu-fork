@@ -123,6 +123,28 @@ svg{flex:none;display:block}
 .dot2.more{background:#f44;background:conic-gradient(#f33,#fd3,#3d5,#3dd,#36f,#d3f,#f33)}
 .dot2.on{box-shadow:0 0 0 3px var(--moat),0 0 0 6px var(--fg)}
 :root{--soft:rgba(255,255,255,.14);--moat:#17181c;--pillText:#000}
+/* Opened from the quick menu: only this page, and as wide as the lists there */
+.arrow{display:none}
+.mini .arrow{display:block;order:-1}
+.mini .arrow svg{display:block}
+#full.mini{width:472px}
+.mini #rail{display:none}
+.mini .body{padding:23px}
+.mini #help{height:80px}
+.mini #help p:first-child{height:56px;white-space:normal}
+.mini #help .hold{display:none}
+#full.mini .lamp{padding:0 16px 0 14px}
+#full.mini .lamp.up{padding-bottom:28px}
+#full.mini .lamp .icon{margin-right:12px}
+#full.mini .lamp .track{left:16px;right:16px}
+#full.mini .tint{padding:0 14px}
+.mini .dot2{width:27px;height:27px}
+.mini .few .dot2{margin-right:18px}
+.mini .dot2.on{box-shadow:0 0 0 2px var(--moat),0 0 0 4px var(--fg)}
+.mini .idle .note{display:none}
+.mini .pill{margin-left:12px;padding:0 16px}
+.mini .act-hueForget .name{font-size:22px}
+.mini .field2 .area2{height:250px}
 /* The last thing on the page, and the last thing one wants to press by accident: a button at the very bottom */
 #full .act-hueForget{margin:auto 0 0;justify-content:center;border:2px solid var(--dim);border-radius:28px;height:56px}
 .act-hueForget .name{flex:none}
@@ -227,6 +249,9 @@ svg{flex:none;display:block}
 .attached #full{width:728px}
 .attached #rail{width:129px;padding:48px 0 48px 48px}
 .attached .body{padding:48px 23px 48px 12px}
+.attached #full.mini{width:496px}
+.attached .mini .body{padding:48px 23px 48px 48px}
+.attached.at-right .mini .body{padding:48px 48px 48px 23px}
 .attached.at-right .panel{left:auto;right:-24px;border-width:0 0 0 1px;border-radius:28px 0 0 28px}
 .attached.at-right #quick{padding:48px 48px 48px 23px}
 .attached.at-right #rail{width:104px;padding:48px 0 48px 23px}
