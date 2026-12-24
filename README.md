@@ -57,6 +57,12 @@ On the full panel's *Theme* page. **Black** is the default. **Glass** is a see-t
 - **Transparency:** from solid gray to almost clear.
 - **Glass style:** Clear, Smoke, Floating (no panel, only its pieces), Fade (no edge) or Light. All of them show the video itself, so nothing lags.
 
+![The five glass styles: Clear, Smoke, Floating, Fade and Light](docs/glass/glass-styles.jpg)
+
+![The Theme page in Fade, the picture page in Floating, and the gaming view in Clear](docs/glass/settings-and-gaming.jpg)
+
+The scenes behind the menu are photos from [Unsplash](https://unsplash.com/license), by Aniket Deole and Ashim D'Silva.
+
 ### Network, without leaving the picture
 
 LG's network settings are a separate app: it covers the whole screen, and what you were watching is gone. Here the network is one more page of the menu, beside the picture.
