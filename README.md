@@ -5,12 +5,12 @@
 >
 > The fork adds a **Glass theme**, on the branch [`glass-theme`](https://github.com/picu555/webos-quick-menu-fork/tree/glass-theme):
 > - **Theme page:** Black (the original look, still the default) or Glass, a see-through panel out of the top left corner
-> - **Transparency**, from solid gray to almost clear, and an optional **Blur** like frosted glass
+> - **Glass style:** Clear, Smoke, Midnight, Ribbed or Frosted, each with a **Transparency** setting
 > - Colored icons for the settings, in the Glass theme
 > - The name of your network when you rest on the Wi-Fi icon, in the Glass theme
 > - A gaming PC logo for an input
 >
-> Work in progress: tested with the project's simulated TV, not yet on a real one. Made with help from Claude, an AI assistant.
+> Work in progress: tested with the project's simulated TV, and being tried on an LG C6 with webOS 26. Made with help from Claude, an AI assistant.
 
 A fast, pure black replacement for the quick menu and the settings of rooted LG TVs. It opens with the **Settings button** of your remote, exactly where LG's menu used to.
 
