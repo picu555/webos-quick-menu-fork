@@ -58,9 +58,19 @@
     return call(SETTINGS + method, p, partial);
   }
   function get(category, keys, app) {
-    return ask('getSystemSettings', category, keys, app, 'settings').then(function (r) {
-      return { values: r.settings || {}, dimension: r.dimension || {} };
+    var left = category === 'time' && keys.indexOf('sleepTimer') >= 0 ? sleepLeft() : null;
+    return Promise.all([ask('getSystemSettings', category, keys, app, 'settings'), left]).then(function (r) {
+      return { values: Object.assign(r[0].settings || {}, r[1]), dimension: r[0].dimension || {} };
     });
+  }
+  /* The sleep timer has a value among the settings, but that turns nothing off: this service counts, and knows what is left.
+     sleepEnds: when the TV goes off, 0 without a timer. A TV without the service keeps the setting. */
+  var SLEEP = 'com.webos.service.tvReservationAgent/timer/sleep/';
+  function sleepLeft() {
+    return call(SLEEP + 'getRemainTime').then(function (r) {
+      var s = (r.sleepTimeMinute || 0) * 60 + (r.sleepTimeSecond || 0);
+      return { sleepTimer: s ? String(Math.ceil(s / 60)) : 'off', sleepEnds: s && Date.now() + s * 1000 };
+    }).catch(function () { return null; });
   }
   // What the TV accepts for each key right now, and whether it applies to what is on screen.
   function describe(category, keys, app) {
@@ -78,6 +88,10 @@
     });
   }
   function set(category, key, value, app) {
+    if (key === 'sleepTimer') return call(SLEEP + 'add', { sleepTimeMinute: Number(value) || 0 }).catch(function () { return store(category, key, value, app); });
+    return store(category, key, value, app);
+  }
+  function store(category, key, value, app) {
     var p = { category: category, settings: {} };
     p.settings[key] = value;
     if (app) p.current_app = true;
@@ -164,15 +178,47 @@
     disconnect: function (a) { return call(BT + 'disconnect', { address: a }); }
   };
   function onScreen(r) { return (r.video || []).filter(function (v) { return v.sink === 'MAIN' && v.connected; })[0] || null; }
+  /* The Hue Bridge. A page cannot ask it, so tools/hue.js does. It is started when it is needed, and tells the word that lets
+     this page in. What goes wrong comes back as e.why. */
+  var hueWord = '', hueWaking = null, HUE = '/var/lib/webos-quick-menu/tools/hue.js';
+  function hueSay(o) {
+    return new Promise(function (ok, no) {
+      var x = new XMLHttpRequest();
+      if (!hueWord) return no(new Error('no word'));
+      x.open('POST', 'http://127.0.0.1:18441/' + hueWord); x.timeout = 15000;
+      x.onload = function () { var r; try { r = JSON.parse(x.responseText); } catch (e) { return no(e); } if (r.error === 'word') no(new Error('word')); else ok(r); };
+      x.onerror = x.ontimeout = function () { no(new Error('not there')); };
+      x.send(JSON.stringify(o));
+    });
+  }
+  function hueWake() {
+    return hueWaking || (hueWaking = call('org.webosbrew.hbchannel.service/exec', { command: 'node ' + HUE + ' start' }, '', 10000).then(function (r) { hueWaking = null; hueWord = String(r.stdoutString || '').trim(); }, function (e) { hueWaking = null; throw e; }));
+  }
+  function hue(o) {
+    return (Bridge ? hueSay(o).catch(function () { return hueWake().then(function () { return hueSay(o); }); }) : root.demoHue(o)).then(function (r) {
+      if (r.error) { var e = new Error('hue: ' + r.error); e.why = r.error; throw e; }
+      return r;
+    });
+  }
+  function appTitle(id) { return call(APPS + 'getAppInfo', { id: id }).then(function (r) { return (r.appInfo || {}).title || ''; }); }
+  function video() { return call('com.webos.service.videooutput/getStatus').then(onScreen); }
   // What is on screen, and about the TV itself. Each part is optional: a TV may not answer one of them.
+  function soft(p) { return p.catch(function () { return {}; }); }
   function about() {
-    function soft(p) { return p.catch(function () { return {}; }); }
     var out = { video: null, system: {} };
     return Promise.all([
       soft(call('com.webos.service.videooutput/getStatus')).then(function (r) { out.video = onScreen(r); }),
       soft(call('com.webos.service.panelcontroller/getPanelUsageTime', { subscribe: false })).then(function (r) { out.usage = r.panelUsageTime; }),
       soft(call('com.webos.service.tv.systemproperty/getSystemInfo', { keys: ['modelName', 'firmwareVersion', 'sdkVersion'] })).then(function (r) { out.system = r; })
     ]).then(function () { return out; });
+  }
+  // The webOS version, and whether Homebrew Channel has root right now: after its own update it has none until a restart.
+  // The bridge of older TVs only runs as root, so an answer through it says the same.
+  function system() {
+    return Promise.all([soft(call('com.webos.service.tv.systemproperty/getSystemInfo', { keys: ['sdkVersion'] })),
+      Via ? null : soft(call('org.webosbrew.hbchannel.service/getConfiguration'))]).then(function (r) {
+      return { version: r[0].sdkVersion, root: r[1] ? r[1].root : r[0].sdkVersion ? true : undefined };
+    });
   }
   // The same as it changes, while the menu is open. An HDMI input also tells its real frame rate and its sound format,
   // under an id that is only valid while "bind" stays open. Returns the way to stop.
@@ -223,8 +269,32 @@
     });
   }
 
+  function nextTo(name) { return decodeURI(location.pathname).replace(/[^\/]*$/, name); }
+  function asRoot(command) { return call('org.webosbrew.hbchannel.service/exec', { command: command }); }
+  // Small pictures of what is on screen: live/picture.py hands one over each time it is asked. take: gets them, ready: now it can be
+  // asked, lost: it is gone, or this TV does not have it.
+  function pictures(take, ready, lost) {
+    if (!Bridge && !Via) return root.demoPictures(take, ready);
+    var socket = null, over = false, token = [].map.call(crypto.getRandomValues(new Uint32Array(4)), function (n) { return n.toString(36); }).join('');
+    function gone() { if (!over) { over = true; lost(); } }
+    if (Via) setTimeout(gone, 0);
+    else asRoot("python3 '" + nextTo('live/picture.py') + "' " + token).then(function (r) {
+      var port = parseInt(r.stdoutString, 10);
+      if (!port) return gone();
+      socket = new WebSocket('ws://127.0.0.1:' + port + '/' + token);
+      socket.binaryType = 'arraybuffer';
+      socket.onopen = function () { if (over) socket.close(); else ready(); }; socket.onclose = gone;   // connected even when it is not wanted any more: that ends it
+      socket.onmessage = function (m) { if (!over) take(m.data); };
+    }).catch(gone);
+    return {
+      ask: function (what) { if (over || !socket || socket.readyState !== 1) return false; socket.send(what); return true; },
+      end: function () { over = true; if (socket) socket.close(); }
+    };
+  }
+
   root.TV = {
-    net: net, bt: bt, about: about, live: live, watch: watch, clock: clock, resetPicture: resetPicture,
+    pictures: pictures,
+    net: net, bt: bt, about: about, system: system, video: video, appTitle: appTitle, syncApp: 'com.lighting.huesync', hue: hue, canHue: !Via, live: live, watch: watch, clock: clock, resetPicture: resetPicture,
     cleanPixels: function (full) { return call('com.webos.service.oledepl/setPixelRefresherMode', { mode: full ? 'start_now' : 'light' }); },
     // older TVs only have power/reboot
     restart: function () { return call('com.webos.service.tvpower/power2/reboot', { reason: 'micomReset' }).catch(function () { return call('com.webos.service.tvpower/power/reboot', { reason: 'micomReset' }); }); },
@@ -243,8 +313,7 @@
     // Writes mine/memory.js, next to this page. Homebrew Channel does it, or the bridge: a page cannot write files.
     remember: function (text) {
       if (Via) return Promise.resolve(navigator.sendBeacon('http://127.0.0.1:' + Via.port + '/memory?t=' + Via.token, text));   // still sent when the page closes
-      var dir = decodeURI(location.pathname).replace(/[^\/]*$/, 'mine');
-      return call('org.webosbrew.hbchannel.service/exec', { command: "cd '" + dir + "' && echo " + btoa(unescape(encodeURIComponent(text))) + ' | base64 -d > memory.new && mv memory.new memory.js' });
+      return asRoot("cd '" + nextTo('mine') + "' && echo " + btoa(unescape(encodeURIComponent(text))) + ' | base64 -d > memory.new && mv memory.new memory.js');
     },
     screenOff: function () { return call('com.webos.service.tvpower/power/turnOffScreen'); },
     launchParams: function () { try { return JSON.parse(sys.launchParams) || {}; } catch (e) { return {}; } },

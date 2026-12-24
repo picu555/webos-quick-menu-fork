@@ -25,6 +25,7 @@
       fail = demo.refuse;
       if (!fail) Object.keys(p.settings).forEach(function (k) { c[k].v = p.settings[k]; });
     } else if (method === 'getForegroundAppInfo') r.appId = demo.fg;
+    else if (method === 'getAppInfo') { if (/huesync/.test(p.id) && !demo.hue.app) fail = true; else r.appInfo = { title: /huesync/.test(p.id) ? 'Philips Hue Sync' : '' }; }
     else if (method === 'launch') { if (/hdmi/.test(p.id)) demo.fg = p.id; }
     else if (method === 'getAllInputStatus') r.devices = [1, 2, 3, 4].map(function (n) {
       return { id: 'HDMI_' + n, port: n, appId: 'com.webos.app.hdmi' + n, label: (demo.names || ['Apple TV', 'PlayStation 5', 'Mac', 'Nintendo Switch'])[n - 1], hdmiSignalExist: n < 3 };
@@ -49,8 +50,28 @@
     else if (/videooutput/.test(uri)) r.video = [demo.video];
     else if (method === 'getPanelUsageTime') r.panelUsageTime = 13984;
     else if (method === 'getSystemInfo') { r.modelName = 'OLED55C5PSA'; r.firmwareVersion = '43.21.96'; r.sdkVersion = '11.2.0'; }
+    else if (/timer\/sleep\//.test(uri)) {   // like the TV: the setting "sleepTimer" is another thing, and turns nothing off
+      if (demo.noSleep) fail = true;
+      else if (method === 'add') demo.off = p.sleepTimeMinute && Date.now() + p.sleepTimeMinute * 60000;
+      else { var left = Math.max(0, Math.floor(((demo.off || 0) - Date.now()) / 1000)); if (left >= 60) r.sleepTimeMinute = Math.floor(left / 60); r.sleepTimeSecond = left % 60; }
+    }
+    else if (method === 'getConfiguration') r.root = demo.root !== false;
     r = JSON.parse(JSON.stringify(r));
     return new Promise(function (ok, no) { setTimeout(function () { if (fail) no(new Error('refused')); else ok(r); }, 15); });
+  };
+  // A Hue Bridge with four rooms: demo.hue.pressed is its button, demo.hue.dead takes its power away, demo.hue.app puts the Hue Sync app on the TV
+  demo.hue = { linked: false, pressed: false, dead: false, calls: [], sync: '', rooms: [['Living room', 'living_room', true, 100], ['Bedroom', 'bedroom', true, 70], ['Kitchen', 'kitchen', false, 0], ['Hallway', 'hallway', false, 0]].map(function (r, i) { return { id: 'g' + i, name: r[0], kind: r[1], on: r[2], bri: r[3], dim: true, color: i !== 3, white: true, ct: i ? 366 : 0, xy: i ? null : [.155, .08], sync: i === 2, lost: false }; }) };
+  root.demoHue = function (o) {
+    var h = demo.hue, r = {}, x = h.rooms.filter(function (y) { return y.id === o.id; })[0];
+    h.calls.push(JSON.parse(JSON.stringify(o)));
+    if (h.dead) r = { error: 'gone' };
+    else if (o.do === 'link' && !h.pressed) r = { error: 'press' };
+    else if (o.do === 'link' || (o.do === 'look' && h.linked)) { h.linked = true; r = { linked: true, sync: h.sync, rooms: h.rooms }; }
+    else if (o.do === 'look') r = { linked: false };
+    else if (o.do === 'set') { if (h.sync && x.sync) r = {}; else if (x.stubborn) r = { error: 'not' }; else { x.on = o.on; if (o.bri) x.bri = o.bri; if (o.ct) { x.ct = o.ct; x.xy = null; } if (o.xy) { x.xy = o.xy; x.ct = 0; } } }
+    else if (o.do === 'stop') { h.sync = ''; h.rooms.forEach(function (y) { if (y.sync) y.on = false; }); }
+    else if (o.do === 'forget') h.linked = h.pressed = false;
+    return new Promise(function (ok) { r = JSON.parse(JSON.stringify(r)); setTimeout(function () { ok(r); }, 40); });
   };
   root.demoListen = function (uri, p, each) {
     demo.calls.push([uri, p]);
@@ -67,5 +88,27 @@
     if (method !== 'startDiscovery') { demo.open = (demo.open || 0) + 1; timer = setTimeout(say, 10); return function () { clearTimeout(timer); demo.open--; }; }
     var t = setTimeout(function () { each({ device: { name: 'Headphones', address: '00:00:00:00:00:02', type: 'bt_audio' } }); }, 300);
     return function () { clearTimeout(t); demo.calls.push([uri + '#stop', p]); };
+  };
+  // A moving picture in the shape live/picture.py sends it: brightness, then colour. demo.dark: a film the TV keeps to itself.
+  root.demoPictures = function (take, ready) {
+    var W = 240, H = 270, over = false, n = 0;
+    setTimeout(function () { if (!over) ready(); }, 60);
+    demo.eyes = (demo.eyes || 0) + 1;
+    return { end: function () { over = true; demo.eyes--; }, ask: function (what) {
+      if (over) return false;
+      demo.asked = (demo.asked || '') + what;
+      what = what.toLowerCase();
+      if (what === 's') return true;
+      var ui = what === 'u', b = new Uint8Array(8 + (ui ? W * H * 4 : W * H * 1.5)), h = new DataView(b.buffer), x, y, o = 8;
+      h.setUint8(0, ui ? 2 : 1); h.setUint16(4, W, true); h.setUint16(6, H, true); n++;
+      if (ui) for (y = 0; y < H; y++) for (x = 0; x < W; x++, o += 4) { b[o] = 200 - y / 2; b[o + 1] = 90 + x / 3; b[o + 2] = 60 + y / 2; b[o + 3] = 255; }
+      else if (demo.dark) b.fill(16, 8, 8 + W * H), b.fill(128, 8 + W * H);
+      else {
+        for (y = 0; y < H; y++) for (x = 0; x < W; x++) b[o++] = 16 + Math.max(0, Math.min(219, 110 + 80 * Math.sin((x + n) / 17) * Math.cos(y / 23) + (((x + n) >> 4) + (y >> 4) & 1 ? 25 : -25)));
+        for (y = 0; y < H / 2; y++) for (x = 0; x < W / 2; x++) { b[o++] = 128 + 60 * Math.sin(y / 20); b[o++] = 128 + 60 * Math.cos((x + n / 2) / 15); }
+      }
+      setTimeout(function () { if (!over) take(b.buffer); }, 12);
+      return true;
+    } };
   };
 })(window);

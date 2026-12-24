@@ -11,18 +11,19 @@
       "title": "Quick Menu",
       "iconUri": "https://raw.githubusercontent.com/Luciano-Gert/webos-quick-menu/main/app/icon.png",
       "shortDescription": "A fast, black quick menu for the Settings button of your remote. Open the app after installing it.",
+      "fullDescriptionUrl": "https://luciano-gert.github.io/webos-quick-menu/description.html",
       "manifest": {
         "id": "io.github.lucianogert.quickmenu",
-        "version": "1.2.0",
+        "version": "1.3.0",
         "type": "web",
         "title": "Quick Menu",
         "appDescription": "A fast, black quick menu for the Settings button of your remote. Open the app after installing it.",
         "iconUri": "https://raw.githubusercontent.com/Luciano-Gert/webos-quick-menu/main/app/icon.png",
         "sourceUrl": "https://github.com/Luciano-Gert/webos-quick-menu",
         "rootRequired": true,
-        "ipkUrl": "https://github.com/Luciano-Gert/webos-quick-menu/releases/download/v1.2.0/io.github.lucianogert.quickmenu_1.2.0_all.ipk",
+        "ipkUrl": "https://github.com/Luciano-Gert/webos-quick-menu/releases/download/v1.3.0/io.github.lucianogert.quickmenu_1.3.0_all.ipk",
         "ipkHash": {
-          "sha256": "d000ead55a0d7e5ef60ef76f9163b4277ee1d79aba25a7efe6c99c5b064a3fbc"
+          "sha256": "ca1aa29dd31b6791423bde4bab3c2dc492ca9a02aaa17e4961dd841b48f77c45"
         }
       }
     }

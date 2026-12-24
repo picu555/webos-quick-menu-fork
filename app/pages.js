@@ -42,6 +42,8 @@
   function cms(a) { return p('cms' + a, { needs: CMS, map: function (v) { return { k: 'colorManagement' + a + cap(v.colorManagementColorSystem) }; } }); }
 
   // Most used first; the last one sits at the bottom of the rail.
+  var lamps = [];
+  for (var i = 0; i < 20; i++) lamps.push({ lamp: i }, { tint: i });
   root.PAGES = [
     { id: 'picture', perInput: true, rows: [
       p('pictureMode', { needs: ['pictureMode', 'pictureSettingModified'] }), p('backlight', { big: true }),
@@ -77,7 +79,9 @@
       s('time', 'sleepTimer'), p('screenShift'), p('logoLuminanceAdjust'), s('option', 'screenSaverTimer'),
       o('simplinkEnable'), o('simplinkAutoPowerOn'), o('uhdDeepColor'), s('option', 'quickStartMode'), s('time', 'autoOff15Min'),
       s('option', 'standByLight'), o('lgLogoDisplay'), s('option', 'pointerSpeed'), s('option', 'pointerSize')] },
-    { id: 'menu', rows: [s('menu', 'menuBrightness', { step: 5 }), s('menu', 'shrink'), s('menu', 'brightnessStep'), s('menu', 'language')] },
+    { id: 'lights', rows: [{ act: 'hueState' }, { sync: true }].concat(lamps, { act: 'hueForget' }) },
+    { id: 'menu', rows: [s('menu', 'menuBrightness', { step: 5 }), s('menu', 'shrink'), s('menu', 'tvInfo'), s('menu', 'brightnessStep'), s('menu', 'language'), s('menu', 'hue'),
+      s('menu', 'lookMode', { gap: true }), s('menu', 'lookFor'), s('menu', 'theme'), s('menu', 'themeStyle'), s('menu', 'themeColor'), s('menu', 'transparency', { step: 5 }), s('menu', 'blur', { step: 5 }), s('menu', 'bend', { step: 5 }), s('menu', 'side'), s('menu', 'attached'), { act: 'lookReset' }] },
     { id: 'info', rows: [{ act: 'resolution' }, { act: 'format' }, { act: 'range' }, { act: 'variable' }, { act: 'usage', gap: true }, { act: 'model' }, { act: 'software' },
       { act: 'cleanPixels', gap: true }, { act: 'restart' }, { launch: 'com.palm.app.settings', name: 'openLg' }] }
   ];

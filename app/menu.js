@@ -8,11 +8,14 @@
   }
   var SCREEN = '<rect x="3" y="4.5" width="18" height="12.5" rx="2.5"/><path d="M9 20.5h6';
   var ICON = {
+    sync: icon('<circle cx="12" cy="12" r="2.200"/><path d="M12 4.500a7.500 7.500 0 017.300 9M17 17.600A7.500 7.500 0 015 14.700M4.700 10.500A7.500 7.500 0 018.500 5.400"/>'),
+    unlink: icon('<path d="M10 14a4 4 0 005.700 0l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1M4 4l16 16"/>'),
+    lights: icon('<path d="M9.2 17.5h5.6M10.2 20.5h3.6M9.2 17.5c0-1.7-.5-2.500-1.300-3.200a5.900 5.900 0 118.200 0c-.8.7-1.300 1.500-1.300 3.200"/>'),
     backlight: icon('<circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1"/>'),
     picture: icon('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 16.5l4.7-4.4 3.6 3.3 3.4-3 5.3 4.6"/><circle cx="15.5" cy="9" r="1.2"/>'),
     sound: icon('<path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5zM15.5 9.2a4 4 0 010 5.6M18 6.7a7.5 7.5 0 010 10.6"/>'),
     screenOff: icon(SCREEN + 'M9.8 8.5l4.4 4.5M14.2 8.5L9.8 13"/>'),
-    sleepTimer: icon('<path d="M19.5 14.2A8 8 0 119.8 4.5a6.4 6.4 0 009.7 9.7z"/>'),
+    sleepTimer: icon('<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5v-4M9.5 2.5h5M12 2.5V6M18.2 6.8l1.3-1.3"/>'),
     gear: icon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-2.8 1.17V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-2.9-1.08l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 002.8 1.17l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>'),
     back: icon('<path d="M14.5 5.5L8 12l6.5 6.5"/>'),
     check: icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
@@ -52,7 +55,7 @@
   /* ---- what is known about the TV: vals and desc by category and key ---- */
   var vals = {}, desc = {}, ctx = { input: '', signal: '', pictureMode: '', app: '' }, inputs = [], cards = {};
   // Settings that are not in the TV's settings service: this menu's own, and the network.
-  var local = { menu: function () { saveOwn(); }, net: function (k, v) { Net.write(k, v); } };
+  var local = { menu: function (k) { if (k === 'hue') { showTabs(); Hue.read(); } chosenLook(k); saveOwn(); if (k === 'tvInfo') readSystem(); }, net: function (k, v) { Net.write(k, v); } };
   // Nothing is changed from a remembered value: every key has to be read since the menu opened, because the
   // input, or another remote, may have changed it. known: key -> the opening it was last read in.
   var known = {}, session = 0;
@@ -106,34 +109,120 @@
   function put(into, category, from) { into[category] = Object.assign(into[category] || {}, from); }
 
   /* What the menu remembers. The page's storage is the quick copy; the TV empties it at every restart, so a file has it too. */
+  // LG names webOS by year since webOS 22, which the TV itself calls 7: "webOS 26 (11.2)".
+  function webOS(v) {
+    var n = parseInt(v, 10), own = String(v || '').replace(/\.0$/, '');
+    return own && 'webOS ' + (n > 6 ? n + 15 + ' (' + own + ')' : own);
+  }
   function recollect(key) { try { return JSON.parse(localStorage[key]); } catch (e) { return (window.MENU_MEMORY || {})[key] || {}; } }
   function keep(key, value) { try { localStorage[key] = JSON.stringify(value); } catch (e) {} }
-  var filed = '', filedAt = 0;
+  var filed = '', filedAt = 0, filing = 0;
   function file() {   // after closing: when a setting or an input is new, otherwise now and then
-    var what = JSON.stringify([own, Object.keys(seen.by), seen.last]);
+    clearTimeout(filing);
+    var what = JSON.stringify([kept(), Object.keys(seen.by), seen.last, seen.is]);
     if (what === filed && Date.now() - filedAt < 600000) return;
     filed = what; filedAt = Date.now();
-    TV.remember('window.MENU_MEMORY = ' + JSON.stringify({ quickMenu: own, quickMenuSeen: seen }) + ';\n').catch(function () {});
+    TV.remember('window.MENU_MEMORY = ' + JSON.stringify({ quickMenu: kept(), quickMenuSeen: seen }) + ';\n').catch(function () {});
   }
 
   /* This menu's own settings go through the same rows as the TV's. */
-  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', pins: [] };
+  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', tvInfo: 'off', hue: 'off', theme: 'black', themeStyle: '', themeColor: '', side: 'left', attached: 'off', lookMode: 'same', pins: [] };
+  var first = Object.assign({}, own);
   Object.assign(own, recollect('quickMenu'));
+  /* From the first version of the Glass theme, which had other names for the same things. Its Side panel is Solid at the edge. */
+  function renamed(o) {
+    if (!o || (o.glassStyle === undefined && o.panelSide === undefined && o.menuColor === undefined)) return o;
+    var glass = o.theme === 'glass', aside = glass && o.glassStyle === 'side';
+    if (glass) { o.themeStyle = aside ? 'solid' : o.glassStyle === 'floating' ? 'clear' : o.glassStyle || 'clear'; o.themeColor = o.menuColor || 'none'; }
+    o.side = o.placed ? o.panelSide || 'left' : aside ? 'right' : 'left'; o.attached = aside ? 'on' : 'off';
+    ['glassStyle', 'menuColor', 'panelSide', 'placed'].forEach(function (k) { delete o[k]; });
+    return o;
+  }
+  if (own.glassStyle !== undefined) {
+    renamed(own); renamed(own.all); own.each = {};
+    Object.keys(own.looks || {}).forEach(function (k) { if (own.looks[k] && typeof own.looks[k] === 'object') own.each[k] = renamed(own.looks[k]); });
+    delete own.looks;
+  }
+  /* The look. lookMode: 'same' is one for everything, 'match' the same in the color of the device that is on, and with 'each' any
+     input, the home screen or an app can have its own. own.all and own.each keep them; own.theme and the rest of LOOK are what is
+     worn right now: that of what is on, or on the menu's own page that of the one chosen there (own.lookFor). */
+  var LOOK = ['theme', 'themeStyle', 'themeColor', 'transparency', 'blur', 'bend', 'side', 'attached', 'tuned'], HOMES = /^com\.(webos\.app\.(full)?home|tvweb\.home)$/, dressing = false, tinted;
+  own.each = own.each || {}; own.apps = own.apps || {};   // apps: their names
+  own.lookFor = 'all';   // chosen anew whenever the page opens
+  function lookNow() { var o = {}; LOOK.forEach(function (k) { if (own[k] !== undefined) o[k] = own[k]; }); return o; }
+  // What is on, by the name its look is kept under: an input, 'home' (LG's, or Glasshouse's in its place), or 'app:' and an app
+  function placeNow() {
+    var d = inputs.filter(function (x) { return x.appId === ctx.app; })[0];
+    return d ? d.id : !ctx.app ? '' : HOMES.test(ctx.app) ? 'home' : 'app:' + ctx.app;
+  }
+  function places() {
+    var now = placeNow(), apps = Object.keys(own.each).concat(now).filter(function (x, i, a) { return /^app:/.test(x) && a.indexOf(x) === i; });
+    return ['all'].concat(inputs.filter(function (d) { return !look(d).hidden; }).map(function (d) { return d.id; }), 'home', apps);
+  }
+  function askName(app) {   // of an app that is on
+    if (!/^app:/.test(placeNow()) || own.apps[app]) return;
+    TV.appTitle(app).then(function (t) { if (t) { own.apps[app] = t; saveOwn(); updateAll(); } }).catch(function () {});
+  }
+  function tone() { var d = own.lookMode === 'match' && inputs.filter(function (x) { return x.appId === ctx.app; })[0]; return own.lookMode !== 'match' ? '' : d && look(d).tone || Themes.colors(own.theme)[0]; }
+  // A setting of this menu was changed: if it is one of the look, that is kept where it belongs.
+  function chosenLook(k) {
+    if (k === 'lookMode') own.lookFor = own.lookMode === 'each' && placeNow() || 'all';
+    if (k === 'lookMode' || k === 'lookFor') return redress();
+    if (LOOK.indexOf(k) < 0) return;
+    applyOwn();   // the theme may bring settings along
+    if (own.lookMode === 'each' && own.lookFor !== 'all') own.each[own.lookFor] = lookNow(); else own.all = lookNow();
+    if (own.lookMode === 'match' && !Themes.colors(own.theme).length) own.lookMode = 'same';
+  }
+  // Into the look of what is on now. Themes other inputs need are loaded by then, so it is there at once.
+  function redress() {
+    if (!own.all) own.all = lookNow();
+    var each = own.lookMode === 'each', l = each && own.each[dressing ? own.lookFor : placeNow()] || own.all, t = tone();
+    if (each) Themes.load(Object.keys(own.each).map(function (x) { return own.each[x].theme; }).concat(own.all.theme));
+    if (t === tinted && JSON.stringify(l) === JSON.stringify(lookNow())) return;
+    LOOK.forEach(function (k) { own[k] = l[k] === undefined ? first[k] : l[k]; if (own[k] === undefined) delete own[k]; });
+    tinted = t; applyOwn();
+    Object.assign(l, lookNow());
+  }
+  // The menu's own page comes up with the look of what is on, if that has its own, and wears what is set there.
+  function pageLook() {
+    var now = mode === 'full' && PAGES[current].id === 'menu';
+    if (now && !dressing) own.lookFor = own.lookMode === 'each' && own.each[placeNow()] ? placeNow() : 'all';
+    if (now) askName(ctx.app);
+    dressing = now; offer(); redress();
+  }
+  function offer() {
+    desc.menu.lookFor = choice(places()); desc.menu.lookFor.visible = own.lookMode === 'each';
+    desc.menu.lookMode = choice(Themes.colors((own.all || own).theme).length ? ['same', 'match', 'each'] : ['same', 'each']);
+  }
+  // What is kept is always the look for everything: which input was on last does not matter.
+  function kept() { return Object.assign({}, own, own.all, { lookFor: 'all' }); }
   vals.menu = own;
-  desc.menu = { menuBrightness: { visible: true, active: true, min: 30, max: 100 }, brightnessStep: choice(['1', '2', '5', '10']), language: choice(['auto', 'de', 'en', 'pt']), shrink: choice(['on', 'off']) };
+  desc.menu = { menuBrightness: { visible: true, active: true, min: 30, max: 100 }, brightnessStep: choice(['1', '2', '5', '10']), language: choice(['auto', 'de', 'en', 'pt']), shrink: choice(['on', 'off']), tvInfo: choice(['on', 'off']), hue: choice(['on', 'off']),
+    theme: choice(Themes.list.map(function (t) { return t.id; })), themeStyle: choice([]), themeColor: choice([]), transparency: { visible: true, active: true, min: 0, max: 100 }, blur: { active: true, min: 0, max: 100 }, bend: { active: true, min: 0, max: 100 }, side: choice(['left', 'right']), attached: choice(['on', 'off']) };
+  desc.menu.hue.visible = !!TV.canHue;
+  Themes.below = function () { return { video: /hdmi/.test(ctx.app), hdr: !!live.video && rangeName((live.video.videoInfo || {}).hdrType) !== 'SDR' }; };
   function applyOwn() {
-    var k = own.menuBrightness / 100, root = document.documentElement.style;
-    function grey(r, g, b) { return 'rgb(' + [r, g, b].map(function (x) { return Math.round(x * k); }).join(',') + ')'; }
-    root.setProperty('--fg', grey(236, 231, 223)); root.setProperty('--dim', grey(168, 164, 158)); root.setProperty('--faint', grey(119, 115, 109));
-    root.setProperty('--line', grey(74, 71, 68)); root.setProperty('--logo', k);
+    var k = own.menuBrightness / 100, root = document.documentElement.style, is = Themes.apply(own, tone()), ink = is.ink || [[236, 231, 223], [168, 164, 158], [119, 115, 109]];
+    function grey(c, dark) { return 'rgb(' + c.map(function (x) { return Math.round(dark ? x : x * k); }).join(',') + ')'; }
+    ['--fg', '--dim', '--faint'].forEach(function (n, i) { root.setProperty(n, grey(ink[i], is.light)); });
+    root.setProperty('--line', grey([74, 71, 68])); root.setProperty('--logo', k);
+    desc.menu.themeStyle.values = is.styles; desc.menu.themeColor.values = is.colors;
+    desc.menu.themeStyle.visible = is.styles.length > 1; desc.menu.themeColor.visible = is.colors.length > 1 && own.lookMode !== 'match';
+    desc.menu.transparency.visible = is.clear; desc.menu.attached.visible = is.edge;
+    ['blur', 'bend'].forEach(function (k) { desc.menu[k].visible = is.live.indexOf(k) >= 0; });
     Labels.use(own.language);
   }
-  function saveOwn() { keep('quickMenu', own); applyOwn(); }
+  // Into the file without waiting for the closing, which never comes if the TV is turned off with the menu open. Once per change, not per step.
+  function saveOwn() { applyOwn(); offer(); keep('quickMenu', kept()); clearTimeout(filing); filing = setTimeout(file, 500); }
 
   /* ---- rows that are not a setting: what each shows (null hides it) and what OK does ---- */
   function plain(s) { var e = el(''); e.textContent = s; return e.innerHTML ? '<span class="value">' + e.innerHTML + '</span>' : null; }
   function video(f) { return function () { var v = seenTv && seenTv.video, i = v && (v.videoInfo || {}); return v ? plain(f(v, i)) : null; }; }
   var ACTS = {
+    lights: { show: function () { return Hue && Hue.short(); }, press: function (s, row) { opener = row.el; openFull(PAGES.map(function (p) { return p.id; }).indexOf('lights')); } },
+    hueState: { title: function () { return Hue ? Hue.trouble() : ''; }, show: function () { return Hue && Hue.trouble() ? '' : null; }, press: function (s, row) { Hue.mend(row); } },
+    hueForget: { show: function () { return Hue && Hue.linked() ? '' : null; }, press: function (s, row) { sure(row, 'hueForget', 'hueForgetNow', function () { closeList(); Hue.forget(); }); } },
+    lookReset: { show: function () { return own.lookMode === 'each' && own.each[own.lookFor] ? '' : null; }, press: function () { delete own.each[own.lookFor]; redress(); saveOwn(); updateAll(); } },
     copyAll: { show: function () { return ''; }, press: function (s, row) {
       sure(row, 'copyAll', 'copyNow', function () { closeList(); TV.set('picture', 'applyToAllInput', 'picture').catch(function () {}); });
     } },
@@ -152,7 +241,7 @@
     variable: { show: function () { return live.video && live.video.connectedSource === 'HDMI' ? plain(vrr() ? (/sync/i.test(vrr()) ? vrr() : 'VRR') : Labels.value('', 'off')) : null; } },
     usage: { show: function () { var u = seenTv && seenTv.usage; return u > 0 ? plain(Math.floor(u / 6).toLocaleString() + ' h') : null; } },
     model: { show: function () { return seenTv ? plain((seenTv.system.modelName || '').split('.')[0]) : null; } },
-    software: { show: function () { return seenTv ? plain([seenTv.system.firmwareVersion, seenTv.system.sdkVersion && 'webOS ' + seenTv.system.sdkVersion.replace(/\.0$/, '')].filter(Boolean).join(' · ')) : null; } },
+    software: { show: function () { return seenTv ? plain([seenTv.system.firmwareVersion, webOS(seenTv.system.sdkVersion)].filter(Boolean).join(' · ')) : null; } },
     cleanPixels: { show: function () { return ''; }, press: function (s, row) { sure(row, 'cleanPixels', 'cleanNow', function () { closeList(); TV.cleanPixels(false).catch(function () {}); });
       option(Labels.name('cleanFull'), function () { closeList(); TV.cleanPixels(true).catch(function () {}); }); } },
     // asked before the page is hidden: a hidden page does not send
@@ -170,11 +259,19 @@
     // The key in use, and the place in it when it holds a list.
     function real() { return spec.map ? spec.map(vals[spec.c] || {}, desc[spec.c] || {}) : { k: spec.k }; }
     row.label = function () { return info && info.title ? info.title(spec) : spec.pinned ? Labels.short(label) : Labels.name(label); };
-    row.help = function () { return Labels.help(label); };
+    // The value: the one looked at in the list, before it is chosen
+    row.slow = function (v) { return label === 'theme' ? Themes.slow(own, v || own.theme) : label === 'themeStyle' && Themes.slow(own, own.theme, v || own.themeStyle); };
+    row.help = function () {
+      if (label === 'lookMode') return Labels.help('look_' + own.lookMode);
+      if (label === 'lookFor') return Labels.help(own.lookFor === 'all' ? 'lookAll' : own.each[own.lookFor] ? 'lookOwn' : 'lookNone').replace('{n}', nameOf(own.lookFor));
+      return Labels.help(label);
+    };
     row.value = function () { var r = real(), v = (vals[spec.c] || {})[r.k]; return r.at === undefined ? v : (v || [])[r.at]; };
-    row.word = function (v) { return valueName(real().name || spec.k, v); };
+    row.word = function (v) { return spec.k === 'lookFor' && v !== 'all' ? nameOf(v) : valueName(real().name || spec.k, v); };
     row.values = function () {
-      var v = d.values.slice();
+      var v = d.values.slice(), now = row.value();
+      // The time that is left on a timer stands between the ones to choose from
+      if (spec.k === 'sleepTimer' && Number(now) && v.indexOf(now) < 0) v.splice(v.filter(function (x) { return !(Number(x) > now); }).length, 0, now);
       if (spec.only) v = v.filter(function (x) { return spec.only.indexOf(x) >= 0 || x === row.value(); });
       return v;
     };
@@ -251,6 +348,7 @@
       var r = real(), whole = v;
       if (r.at !== undefined) { whole = vals[spec.c][r.k].slice(); whole[r.at] = Number(v); }
       vals[spec.c][r.k] = whole;
+      if (spec.k === 'sleepTimer' && vals.time.sleepEnds !== undefined) { vals.time.sleepEnds = Number(v) && Date.now() + v * 60000; drawSleep(); }
       if (local[spec.c]) { local[spec.c](spec.k, v); return updateAll(); }
       if (spec.k === 'pictureMode') setMode(v, true);
       TV.setSoon(spec.c, r.k, whole, spec.app);
@@ -317,7 +415,8 @@
   var main = $('#main'), grid = el(''), quickRows = [], pinRows = [];
   // The top bar: the time, the network and the way to the full panel.
   var bar = el('', '<span class="time"></span>'), wifi = el('item top', ''), gear = el('item top gear', ICON.gear), opener = gear;
-  bar.id = 'bar'; bar.appendChild(wifi); bar.appendChild(gear);
+  var sleep = el('sleep', ICON.sleepTimer + '<span></span>');
+  bar.id = 'bar'; bar.appendChild(sleep); bar.appendChild(wifi); bar.appendChild(gear);
   wifi.press = function () { opener = wifi; openFull(PAGES.map(function (p) { return p.id; }).indexOf('network')); };
   gear.press = function () { opener = gear; openFull(); };
   var region = {}, clock = null;
@@ -331,6 +430,28 @@
     }
     text(bar.firstChild, clock.format(new Date()));
   }
+  // What is left of the sleep timer, by the second. Counted here: the TV is only asked when the menu opens and after a change.
+  var counting = 0;
+  function drawSleep() {
+    var t = vals.time || {}, ms = Math.max(0, (t.sleepEnds || 0) - Date.now()), s = Math.ceil(ms / 1000), minutes = s ? String(Math.ceil(s / 60)) : 'off';
+    clearTimeout(counting);
+    if (t.sleepEnds === undefined) { sleep.hidden = true; return; }
+    if (t.sleepTimer !== minutes) { t.sleepTimer = minutes; if (opened) updateAll(); }
+    sleep.hidden = !s;
+    if (!s) return;
+    function two(n) { return (n < 10 ? '0' : '') + n; }
+    text(sleep.lastChild, (s >= 3600 ? Math.floor(s / 3600) + ':' + two(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + two(s % 60));
+    if (opened) counting = setTimeout(drawSleep, ms % 1000 + 20);
+  }
+  // The name of the network, while its icon is selected.
+  var tip = el('', '<b></b><i></i>'), tipTimer = 0;
+  tip.id = 'tip'; $('#quick').appendChild(tip);
+  function drawTip() {
+    clearTimeout(tipTimer);
+    tip.classList.remove('shown');
+    if (focus !== wifi || !opened) return;
+    tipTimer = setTimeout(function () { var w = Net.who(); text(tip.firstChild, w.name); text(tip.lastChild, w.note); tip.classList.add('shown'); }, 150);
+  }
   function drawWifi() {
     var n = Net.signal(), key = n.kind + n.bars;
     if (wifi.key === key) return;
@@ -343,6 +464,7 @@
   var hero = el('', '<div class="fig"><b></b><i>FPS</i></div><div class="fig hz"><b></b><i>Hz</i></div>');
   hero.id = 'hero'; hero.hidden = true;
   var line = el(''); line.id = 'line';
+  var about = el(''); about.id = 'about';
   function rule() { var e = el('rule'); main.appendChild(e); return e; }   // space between groups
   [bar, grid].forEach(function (e) { main.appendChild(e); });
   rule(); main.appendChild(hero); var underHero = rule();
@@ -364,12 +486,13 @@
   var inGame = quickRows.filter(function (r) { return r.spec.game; }).map(function (r) { return specId(r.spec); });
   var underGame = rule();   // only the longer list of the game view is split in two
   quick({ c: 'sound', k: 'soundMode', name: 'sound' }, 'sound');
+  quick({ act: 'lights' }, 'lights');
   quick({ name: 'screenOff', press: function () {
     // Late enough that releasing the OK button does not wake the screen again.
     close(TV.screenOff, 450);
   } }, 'screenOff');
   quick({ c: 'time', k: 'sleepTimer', when: watching }, 'sleepTimer');
-  var foot = el('rule foot'); main.appendChild(foot); main.appendChild(line);
+  var foot = el('rule foot'); main.appendChild(foot); main.appendChild(line); main.appendChild(about);
 
   /* ---- what is on screen, live while the menu is open ---- */
   var live = { video: null, vrr: 'off', fps: 0, audio: '' }, stopLive = null;
@@ -381,13 +504,26 @@
       if (x.video !== undefined) seenTv.video = x.video;
       if (unsure) {
         Object.assign(heldLive, x);
+        if (plainly()) { if (x.video) takeVideo(x.video); if (x.audio) live.audio = x.audio; quickLine(); }
         if (x.fps && !hero.hidden) { live.fps = x.fps; text(hero.children[0].firstChild, String(x.fps)); }
         return;
       }
+      if (x.video && plainly()) takeVideo(x.video);
       Object.assign(live, x);
+      if (!ready && plainly()) quickLine();
       if (ready) { if (mode === 'quick') drawView(); else if (PAGES[current].id === 'info') updateAll(); }
     });
   }
+  /* The line at the bottom does not have to wait for the rest: what is on screen is certain at once, only the picture mode
+     is not. The sound comes later than the picture, so the one last heard with such a picture is shown until then. Not in a
+     game mode, where the whole view depends on it, and not right after a change of input. */
+  function plainly() { return !blind && !gaming() && Date.now() - cameAt > LONGEST; }
+  function sort(v) { return [ctx.app, v.width, v.height, Math.round(v.frameRate || 0), rangeName((v.videoInfo || {}).hdrType)].join(' '); }
+  function takeVideo(v) {
+    if (live.video && sort(live.video) !== sort(v) && seen.tone[sort(v)]) live.audio = seen.tone[sort(v)];
+    live.video = v;
+  }
+  function quickLine() { if (mode === 'quick') drawLine(true); }
   function endLive() { if (stopLive) stopLive(); stopLive = null; }
 
   function tag(kind, word, logo) {
@@ -418,6 +554,16 @@
     }
     if (line.html !== html) { line.html = html; line.innerHTML = html; }
   }
+  // The TV itself, in one quiet line below that. Only when it is switched on; the last answers are there from the first picture.
+  function drawAbout() {
+    var s = seen.system || {}, l = Net.link();
+    about.hidden = own.tvInfo !== 'on';
+    if (!about.hidden) text(about, [webOS(s.version), s.root === undefined ? '' : Labels.name(s.root ? 'rooted' : 'notRooted'), l && (l.ipAddress || s.ip)].filter(Boolean).join('  ·  '));
+  }
+  function readSystem() {
+    if (own.tvInfo !== 'on') return;
+    return TV.system().then(function (s) { seen.system = { version: s.version, root: s.root, ip: (Net.link() || {}).ipAddress }; updateAll(); });
+  }
   // Which of the views it is: with the readout or without, and the inputs large or, when room is needed, in one line.
   var drawn = '', ready = false;   // ready: open, arrived and up to date
   function drawView() {
@@ -428,12 +574,13 @@
     drawn = view;
     main.classList.toggle('game', game);
     main.classList.toggle('compact', compact);
-    main.classList.toggle('tight', extra > (read ? 1 : 2));
+    // In a game the line about the TV and the lights take the room of a setting of one's own
+    main.classList.toggle('tight', extra + (read && own.tvInfo === 'on' && Hue && Hue.short() ? 1 : 0) > (read ? 1 : 2));
     paintLogos();
     hero.hidden = underHero.hidden = !read;
     underGame.hidden = !game;
     if (read) { text(hero.children[0].firstChild, String(live.fps || '–')); text(hero.children[1].firstChild, String(hz() || '–')); }
-    drawLine(!read);
+    drawLine(!read); drawAbout();
   }
 
   // The TV throws away unpacked pictures while the menu is hidden, and unpacking them again on every opening is slow:
@@ -460,9 +607,10 @@
       if (c && c.paint) c.paint(small && !cards[id].classList.contains('current') ? full / 2 : full);
     });
   }
-  // Name and logo of an input: chosen on the logo page, else written in config.js, else recognised by what the TV calls it.
+  // Name and logo of an input: chosen on the logo page, else written in config.js, else the name typed in Glasshouse
+  // (mine/names.js), else recognised by what the TV calls it.
   function look(d) {
-    var mine = (window.MENU_MINE || {})[d.id] || {}, is = seen.is = seen.is || {}, name = d.label || '', known = mine.preset;
+    var mine = (window.MENU_MINE || {})[d.id] || {}, is = seen.is = seen.is || {}, name = d.label || '', typed = (window.MENU_NAMES || {})[d.id], known = mine.preset || (!mine.logo && typed && cfg.recognise(typed));
     if (!known && !mine.logo) {
       // After a restart, or with the device off, the TV only says "HDMI 4" or "N.A Game Console": then it is still what it was.
       if (name && !/^(HDMI[ _-]?\d$|N\.A\b)/i.test(name)) is[d.id] = cfg.recognise(name);
@@ -470,9 +618,10 @@
     }
     // "N.A Game Console": the TV knows what kind of device it is, but not which one
     var kind = /^N\.A\s+(.+)/i.exec(name);
-    return Object.assign(kind ? { name: kind[1], pad: /console/i.test(kind[1]) } : {}, cfg.presets[known], (cfg.inputs || {})[d.id], mine);
+    return Object.assign(kind ? { name: kind[1], pad: /console/i.test(kind[1]) } : {}, cfg.presets[known], typed && { name: typed }, (cfg.inputs || {})[d.id], mine);
   }
   function drawInputs() {
+    offer(); redress();
     inputs.forEach(function (d) {
       var c = look(d), e = cards[d.id];
       if (c.hidden) return;
@@ -497,12 +646,136 @@
   function inputName() {
     var m = /^hdmi(\d)/.exec(ctx.input);
     if (!m) return Labels.home();
-    var id = 'HDMI_' + m[1], d = inputs.filter(function (x) { return x.id === id; })[0];
-    return look(d || { id: id }).name || (d && d.label) || 'HDMI ' + m[1];
+    return nameOf('HDMI_' + m[1]);
+  }
+  function nameOf(id) {
+    if (id === 'home') return Labels.value('lookFor', id);
+    if (/^app:/.test(id)) return own.apps[id.slice(4)] || id.split('.').pop();
+    var d = inputs.filter(function (x) { return x.id === id; })[0];
+    return look(d || { id: id }).name || (d && d.label) || id.replace('_', ' ');
   }
 
   /* ---- the full panel: tabs on the left, one flat page each ---- */
   var full = $('#full'), rail = $('#rail'), fullArea = $('#full .area'), help = $('#help'), tabs = [], pages = [], current = 0, zone = 'page';
+  /* ---- a room of the Hue Bridge: its switch and its brightness, and under it its color. Hue has what they show ---- */
+  function lampRow(cls, html, i) {
+    var row = { spec: { lamp: i }, el: el('item row ' + cls, html) };
+    row.el.row = row; row.el.hidden = true;
+    row.usable = function () { return !row.el.hidden; };
+    return row;
+  }
+  function inside(e, x) { var b = e.getBoundingClientRect(); return x.clientX >= b.left - 14 && x.clientX <= b.right + 14 && x.clientY >= b.top - 14 && x.clientY <= b.bottom + 14 && b.width ? Math.max(0, Math.min(1, (x.clientX - b.left) / b.width)) : -1; }
+  function makeLamp(i) {
+    var row = lampRow('lamp', icon('').replace('class="icon"', 'class="icon tile"') + '<span class="name"></span><div class="ctl"><span class="note"></span><span class="num"></span><div class="switch"><div class="knob"></div></div></div><div class="track"><div class="fill"></div></div>', i);
+    var q = row.el.querySelector.bind(row.el), pic = q('.icon'), track = q('.track');
+    function x() { return Hue && Hue.room(i); }
+    row.label = function () { return (x() || {}).name || ''; };
+    row.help = function () { var r = x() || {}; return Labels.help(r.busy ? 'lampSync' : r.lost ? 'lampLost' : !r.on ? 'lampOff' : !r.dim ? 'lampSwitch' : r.tints.length ? 'lampTint' : 'lamp'); };
+    row.update = function () {
+      var r = x();
+      row.el.hidden = row.el.parentNode.hidden = !r;
+      if (!r) return;
+      var free = !r.busy && !r.lost, up = free && r.on && r.dim;
+      text(q('.name'), r.name); text(q('.note'), r.busy ? Labels.name('hueSyncing') : r.lost ? Labels.name('lampLost') : ''); text(q('.num'), up ? r.bri + '%' : '');
+      if (pic.look !== r.icon) { pic.look = r.icon; pic.innerHTML = r.icon; }
+      row.el.classList.toggle('dead', !!r.lost); row.el.classList.toggle('up', !!up);
+      q('.switch').hidden = !free; q('.switch').classList.toggle('on', r.on); track.hidden = !up;
+      q('.fill').style.transform = 'scaleX(' + r.bri / 100 + ')';
+    };
+    row.steps = function () { var r = x(); return !!r && r.on && r.dim && !r.busy && !r.lost; };
+    row.nudge = function (by) { var r = x(); Hue.change(i, { bri: Math.max(1, Math.min(100, by > 0 && r.bri < 5 ? 5 : r.bri + by * 5)) }); };
+    row.press = function () {
+      var r = x();
+      if (r.busy) return ask(row, Labels.name('hueSyncing'), Labels.help('lampSync'), Labels.name('hueStopNow'), function () { closeList(); Hue.stop(); });
+      Hue.change(i, { on: r.lost || !r.on });   // without power it asks the lamps to answer: the bridge finds out sooner that they are back
+    };
+    // With the pointer: on the slider it is the brightness, anywhere else the switch.
+    row.point = function (e) { var at = row.steps() ? inside(track, e) : -1; if (at >= 0) Hue.change(i, { bri: Math.max(1, Math.round(at * 100)) }); else row.press(); };
+    return row;
+  }
+  /* Hue Sync: whether it runs, and one button. Stopping it is up to the bridge; starting it is up to its app, which takes orders
+     from nobody else. Without that app, and with nothing syncing, there is no such card. */
+  function makeSync() {
+    var row = lampRow('lamp sync', ICON.sync.replace('class="icon"', 'class="icon tile"') + '<span class="name"></span><div class="ctl"><span class="note"></span><span class="pill"></span></div>', -1), q = row.el.querySelector.bind(row.el);
+    row.label = function () { return Labels.name('hueSyncing'); };
+    row.help = function () { return Labels.help(Hue && Hue.syncing() ? 'syncOn' : 'syncOff'); };
+    row.update = function () {
+      var on = !!Hue && Hue.syncing();
+      row.el.hidden = row.el.parentNode.hidden = !(Hue && (on || Hue.hasApp()));
+      text(q('.name'), row.label()); text(q('.note'), Labels.value('sync', on ? 'on' : 'off')); text(q('.pill'), Labels.name(on ? 'stop' : 'hueOpen'));
+    };
+    row.steps = function () { return false; };
+    row.press = function () { if (Hue.syncing()) Hue.stop(); else leaveTo(TV.syncApp); };
+    return row;
+  }
+  /* Every color there is, for one room: a field with all colors, pale ones further down, then the whites, then the brightness.
+     The light follows at once. dx and dy move the ring; with the pointer it goes where it is clicked or dragged. */
+  function openPicker(row, i) {
+    var r = Hue.room(i), at = r.xy ? Light.near(r.xy) : { h: .08, s: .5 }, WARM = 500, COOL = 153, way = r.ct ? (WARM - r.ct) / (WARM - COOL) : .4, bri = r.bri, run = 0, last = 0;
+    openView(row, r.name); list.note = Labels.help('picker');
+    function lim(x) { return Math.max(0, Math.min(1, x)); }
+    function pace() { var t = Date.now(); run = t - last < 220 ? run + 1 : 0; last = t; return run > 8 ? 3 : 1; }   // held down: quicker
+    function shade(cls, name, steer, point) {
+      var e = el('item shade ' + cls, '<span class="name"></span><div class="area2"><i class="ring"></i></div>'), a = e.lastChild;
+      text(e.firstChild, name);
+      e.steer = steer; e.press = closeList;
+      e.point = function (x) { var b = a.getBoundingClientRect(); point(lim((x.clientX - b.left) / b.width), lim((x.clientY - b.top) / b.height)); };
+      e.addEventListener('mousedown', function (x) { e.drag = true; e.point(x); });
+      e.addEventListener('mousemove', function (x) { if (e.drag && x.buttons) e.point(x); else e.drag = false; });
+      e.set = function (x, y, color, on) { var g = a.firstChild.style; g.left = x * 100 + '%'; g.top = y * 100 + '%'; g.background = color; a.firstChild.hidden = !on; };
+      list.box.appendChild(e);
+      return e;
+    }
+    var field, white, light, hue = !!r.xy;
+    function draw() {
+      if (field) field.set(at.h, 1 - at.s, Light.css(at.h, at.s), hue);
+      if (white) white.set(way, .5, '#fff', !hue && !!Hue.room(i).ct);
+      if (light) light.set(bri / 100, .5, '#fff', true);
+    }
+    function color() { hue = true; Hue.change(i, { tint: { xy: Light.xy(at.h, at.s) } }); draw(); }
+    function warmth() { hue = false; Hue.change(i, { tint: { ct: Math.round(WARM - way * (WARM - COOL)) } }); draw(); }
+    function level() { Hue.change(i, { bri: bri }); draw(); }
+    if (r.color) field = shade('field2', Labels.name('tint'), function (dx, dy) {
+      if (dy > 0 && at.s < .06) return false;   // past the palest: on to the whites
+      var p = pace();
+      if (hue) { at.h = (at.h + dx * p / 60 + 1) % 1; at.s = Math.max(.05, lim(at.s - dy * p * .08)); }
+      color(); return true;
+    }, function (x, y) { at.h = Math.min(.999, x); at.s = Math.max(.05, 1 - y); color(); });
+    if (r.white) white = shade('white2', Labels.name('whites'), function (dx) { if (!dx) return false; if (!hue) way = lim(way + dx * pace() / 30); warmth(); return true; }, function (x) { way = x; warmth(); });
+    if (r.dim) light = shade('light2', Labels.name('lampBri'), function (dx) { if (!dx) return false; bri = Math.max(1, Math.min(100, bri + dx * pace() * 2)); level(); return true; }, function (x) { bri = Math.max(1, Math.round(x * 100)); level(); });
+    draw(); setFocus(hue || !white ? field || white : white); drawHelp();
+  }
+  function makeTint(i) {
+    var row = lampRow('tint', '<span class="name"></span><div class="dots"></div>', i), dots = row.el.lastChild, shown = '', more = false;   // more: on the last dot, which opens all colors. The light stays as it is
+    function x() { return Hue && Hue.room(i); }
+    function at(r) { var n = r.tints.map(function (t) { return t.id; }).indexOf(r.tint); return more || n < 0 && (r.ct || r.xy) ? r.tints.length : n; }
+    row.label = function () { return Labels.name('tint'); };
+    row.help = function () { return row.el.firstChild.textContent + '. ' + Labels.help(more ? 'tintAll' : 'tint'); };
+    row.update = function () {
+      var r = x(), list = r && r.on && !r.busy && !r.lost ? r.tints : [], key = list.map(function (t) { return t.id; }).join();
+      row.el.hidden = !list.length; row.el.parentNode.classList.toggle('duo', !!list.length);
+      if (!list.length) return;
+      if (more && focus !== row.el) more = false;
+      text(row.el.firstChild, more ? Labels.name('tintAll') : r.tint ? Labels.value('tint', r.tint) : Labels.name(r.ct || r.xy ? 'tintOwn' : 'tint'));
+      if (key !== shown) { shown = key; dots.classList.toggle('few', list.length < 9); dots.innerHTML = list.map(function (t) { return '<i class="dot2" style="background:' + t.show + '"></i>'; }).join('') + '<i class="dot2 more"></i>'; }
+      [].forEach.call(dots.children, function (d, n) { d.classList.toggle('on', n === at(r)); });
+    };
+    row.steps = function () { return true; };
+    row.nudge = function (by) {
+      var r = x(), l = r.tints, was = at(r), to = was < 0 ? (by > 0 ? 0 : l.length - 1) : was + by;
+      if (to < 0 || to > l.length) return;
+      more = to === l.length;
+      if (!more && l[to].id !== r.tint) Hue.change(i, { tint: l[to] }); else updateAll();
+    };
+    row.press = function () { more = false; row.update(); openPicker(row, i); };
+    row.point = function (e) {
+      var hit = [].filter.call(dots.children, function (d) { var b = d.getBoundingClientRect(); return e.clientX >= b.left - 5 && e.clientX <= b.right + 5; })[0], t = hit && x().tints[[].indexOf.call(dots.children, hit)];
+      more = false;
+      if (t) Hue.change(i, { tint: t }); else row.press();
+    };
+    return row;
+  }
+
   PAGES.forEach(function (p, i) {
     var tab = el('item tab', ICON[p.id]);
     tab.index = i;
@@ -510,14 +783,24 @@
     rail.appendChild(tab); tabs.push(tab);
     var v = el('view', '<div class="head"><span></span><span class="where"></span></div><div class="clip"><div class="scroll"></div></div>');
     v.hidden = true;
-    var rows = p.rows.map(function (s) { var r = makeRow(s); v.querySelector('.scroll').appendChild(r.el); return r; });
+    v.classList.add('on-' + p.id);
+    var scroll = v.querySelector('.scroll'), card;
+    var rows = p.rows.map(function (s) {
+      var r = s.sync ? makeSync() : s.lamp !== undefined ? makeLamp(s.lamp) : s.tint !== undefined ? makeTint(s.tint) : makeRow(s, s.act === 'hueForget' ? 'unlink' : '');
+      if (s.sync || s.lamp !== undefined) { card = el('room'); card.hidden = true; scroll.appendChild(card); }   // a room and its colors are one card
+      (s.sync || s.lamp !== undefined || s.tint !== undefined ? card : scroll).appendChild(r.el);
+      return r;
+    });
     fullArea.appendChild(v);
     pages.push({ def: p, view: v, rows: rows, at: null });
   });
   var pageTimer = 0;
+  function showTabs() { tabs[PAGES.map(function (p) { return p.id; }).indexOf('lights')].hidden = own.hue !== 'on' || !TV.canHue; }
+  showTabs();
   function showPage(i) {
     pages[current].view.hidden = true; tabs[current].classList.remove('current');
     current = i;
+    pageLook();
     pages[i].rows.forEach(function (r) { r.update(); });
     pages[i].view.hidden = false; tabs[i].classList.add('current');
     drawHead();
@@ -526,7 +809,7 @@
     pageTimer = setTimeout(function () {
       if (!opened || mode !== 'full' || current !== i) return;
       var id = PAGES[i].id;
-      if (id === 'network') Net.read(); else if (id === 'info') readAbout(); else if (id === 'sound') readPaired();
+      if (id === 'network') Net.read(); else if (id === 'info') readAbout(); else if (id === 'sound') readPaired(); else if (id === 'lights') Hue.read();
       read(pages[i].rows).then(updateAll);
     }, 250);
   }
@@ -542,23 +825,26 @@
     setFocus((p.at && p.at.usable() ? p.at : rows[0]).el);
   }
   var direct = false;   // opened on the full panel from outside, as from a home screen: Back leaves instead of showing the quick menu
+  // It starts at the first page, with the cursor on its icon, so that any other page is a press or two away. Only who asks
+  // for a page, as with the Wi-Fi icon, is taken into it.
   function openFull(page, quiet) {
-    if (page >= 0) { pages[current].view.hidden = true; tabs[current].classList.remove('current'); current = page; }
+    var enter = page >= 0;
     full.hidden = false;
     $('#quick').classList.add('away'); full.classList.remove('away');
     mode = 'full'; zone = 'page';
-    showPage(current);
+    showPage(enter ? page : 0);
     setFocus(tabs[current]); zone = 'rail';
-    if (!quiet) readFull();
+    if (!quiet) readFull(enter);
     moved = false;
-    if (pages[current].rows.some(function (r) { return r.usable(); })) enterPage();
+    if (enter) enterPage();
   }
-  function readFull() { readAll().then(function () { if (mode === 'full' && zone === 'rail' && focus === tabs[current] && !moved) enterPage(); }); }
+  function readFull(enter) { readAll().then(function () { if (enter && mode === 'full' && zone === 'rail' && focus === tabs[current] && !moved) enterPage(); }); }
   function closeFull() {
     if (mode !== 'full') return;
     grow();
     full.classList.add('away'); $('#quick').classList.remove('away');
     mode = 'quick';
+    pageLook();
     updateAll();
     setFocus(opener);
   }
@@ -598,7 +884,7 @@
   function layout() {
     if (list) return [].map.call(list.box.children, function (e) { return [e]; });
     function els(rows) { return usable(rows).map(function (r) { return [r.el]; }); }
-    if (mode === 'full') return zone === 'rail' ? tabs.map(function (t) { return [t]; }) : els(pages[current].rows);
+    if (mode === 'full') return zone === 'rail' ? tabs.filter(function (t) { return !t.hidden; }).map(function (t) { return [t]; }) : els(pages[current].rows);
     var c = [].slice.call(grid.children), out = [];
     var wide = main.classList.contains('compact') ? 4 : 2;
     for (var i = 0; i < c.length; i += wide) out.push(c.slice(i, i + wide));
@@ -607,19 +893,23 @@
   function drawHelp() {
     if (mode !== 'full') return;
     var r = list ? list.row : focus && focus.row, id = r && r.spec.k && specId(r.spec);
-    text(help.firstChild, list && list.note !== undefined ? list.note : r ? r.help() : '');
+    var slow = !!r && !!r.slow && r.slow(list && focus ? focus.val : undefined);
+    help.classList.toggle('warn', slow);
+    text(help.firstChild, slow ? Labels.help('slowLook') : list && list.note !== undefined ? list.note : r ? r.help() : '');
     text(help.lastChild, r && !list && canPin(r.spec) ? Labels.hold(own.pins.indexOf(id) >= 0) : '');
   }
   function setFocus(e) {
     if (!e || e === focus) return;
-    if (focus) { focus.classList.remove('focus'); if (focus.input) focus.input.blur(); }
+    if (focus) { focus.classList.remove('focus'); if (focus.parentNode) focus.parentNode.classList.remove('here'); if (focus.input) focus.input.blur(); }
     grow();
     focus = e;
     if (e.input) e.input.focus();   // brings up the TV's keyboard
     e.classList.add('focus');
     if (mode === 'full' && !list && e.row) pages[current].at = e.row;
+    drawTip();
     if (e.parentNode === bar && opened) { full.hidden = false; readAll(); }   // so the full panel is ready the moment it opens
     var s = e.parentNode;
+    if (s.classList.contains('room')) { s.classList.add('here'); e = s; s = s.parentNode; }   // the whole card comes into view
     if (s.classList.contains('scroll')) {
       var h = s.parentNode.clientHeight, y = s.y || 0, top = e.offsetTop - (e.offsetParent === s ? 0 : s.offsetTop), bottom = top + e.offsetHeight;
       if (top < y) y = top; else if (bottom > y + h) y = bottom - h;
@@ -635,6 +925,7 @@
   }
   function move(dx, dy) {
     moved = true;
+    if (list && focus && focus.steer && focus.steer(dx, dy)) return;   // a field of its own, such as the colors
     var g = layout(), r = -1, c = 0;
     g.forEach(function (line, i) { var j = line.indexOf(focus); if (j >= 0) { r = i; c = j; } });
     if (dx) {
@@ -732,7 +1023,7 @@
 
   /* ---- reading the TV: on opening and after a change, nothing runs while hidden ---- */
   function read(rows) {
-    var groups = {}, mine = session;
+    var groups = {}, mine = session, now = turn;
     rows.forEach(function (r) {
       var s = r.spec;
       if (!s.k || local[s.c] || guarded(s.c)) return;   // read once it is certain: see decided
@@ -744,10 +1035,11 @@
       var g = groups[id];
       if (id.slice(-1) === '@' && !g.app) return;
       return Promise.all([TV.get(g.c, g.keys, g.app), TV.describe(g.c, g.keys, g.app)]).then(function (r) {
-        if (guarded(g.c)) return;   // the input changed in the meantime
+        if (guarded(g.c) || (byMode(g.c) && now !== turn)) return;   // the input or the picture mode changed in the meantime
         var v = r[0].values, dim = r[0].dimension;
-        Object.keys(v).forEach(function (k) { if (TV.busy(g.c, k)) delete v[k]; });
+        Object.keys(v).forEach(function (k) { if (TV.busy(g.c, k === 'sleepEnds' ? 'sleepTimer' : k)) delete v[k]; });
         put(vals, g.c, v); put(desc, g.c, r[1]);
+        if (g.c === 'time') drawSleep();
         if (mine === session) g.keys.forEach(function (k) { known[g.c + '.' + k] = mine; });
         if (g.c === 'picture' && !g.app) {
           ctx.input = dim.input || '';
@@ -798,7 +1090,8 @@
       return heard.length === first.length ? Promise.all(heard).then(function () { arrived(mine); }) : null;
     }; }).concat([function () { startLive(); },
       function () { return of('sound').then(updateAll); }, function () { return of('time').then(updateAll); },
-      Net.status,
+      function () { return Net.status().then(readSystem); },
+      function () { return Hue.read(); },
       function () { return TV.clock().then(function (r) { region = r; drawClock(); }).catch(function () {}); }
     ]);
     return new Promise(function (ok) {
@@ -834,7 +1127,7 @@
         dns = l.dns1;
         // An address of one's own stays among the choices when another is picked
         var mine = [l.dns1, l.dns2].filter(Boolean);
-        if (String(own.dns) !== String(mine)) { own.dns = mine; keep('quickMenu', own); }
+        if (String(own.dns) !== String(mine)) { own.dns = mine; keep('quickMenu', kept()); }
       }
       // The TV may only say "not connected" after it was switched off here: then off is what it is, until it connects
       // or is switched on again. Just after switching it on, the TV can still answer with the old state.
@@ -921,6 +1214,11 @@
         if (l && l === st.wired) return { kind: 'cable', bars: 3 };
         if (vals.net.wifi === 'off') return { kind: 'off', bars: -1 };
         return { kind: 'wifi', bars: l ? (st.bars === undefined ? 3 : st.bars) : -1 };
+      },
+      who: function () {
+        var l = link(), wired = l && l === st.wired;
+        if (!l) return { name: Labels.name('wifi'), note: vals.net.wifi === 'off' ? Labels.value('', 'off') : Labels.name('offline') };
+        return { name: wired ? Labels.name('cable') : l.displayName || ssid() || Labels.name('wifi'), note: wired ? Labels.name(l.onInternet === 'yes' ? 'online' : 'noInternet') : Net.summary() };
       },
       summary: function () {
         var l = link();
@@ -1011,7 +1309,125 @@
   // The last things seen on each input are kept, so the menu opens complete and at once, and what changed since is
   // corrected a moment later. Nothing is changed from them: see whenKnown.
   var seen = recollect('quickMenuSeen');
-  seen.by = seen.by || {}; seen.last = seen.last || {};
+  seen.by = seen.by || {}; seen.last = seen.last || {}; seen.light = seen.light || {};
+  seen.tone = seen.tone || {}; seen.line = seen.line || {};   // the sound heard with a picture, and the picture last seen in a mode
+  /* ---- the lights in the rooms, through the Hue Bridge ---- */
+  var ROOMS = {
+    bed: '<path d="M3.500 18.500v-5a2 2 0 012-2h13a2 2 0 012 2v5M3.500 16h17M6 11.500V8a2 2 0 012-2h8a2 2 0 012 2v3.500"/>', sofa: '<path d="M5.500 11V8.500a2 2 0 012-2h9a2 2 0 012 2V11M5.800 14v-1.200a1.900 1.900 0 10-2.300 1.800V18h17v-3.400a1.900 1.900 0 10-2.300-1.800V14z"/>',
+    bath: '<path d="M3.500 12.500h17v1.500a4.500 4.500 0 01-4.500 4.500H8A4.500 4.500 0 013.500 14zM6 12.500V6.800a2 2 0 014 0M7.500 18.500V20M16.500 18.500V20"/>', food: '<path d="M7.500 4v6a2 2 0 01-4 0V4M5.500 12v8M5.500 4v5M17 20v-6h-2.500c0-5 .8-8.500 2.500-10z"/>',
+    desk: '<rect x="3.500" y="5" width="17" height="11" rx="2"/><path d="M12 16v3.500M8.500 19.500h7"/>', lamp: '<path d="M8.500 4h7l3 7.500h-13zM12 11.500V20M8.500 20h7"/>'
+  };
+  function kindOf(k) { return /bed|nursery|guest/.test(k) ? 'bed' : /living|lounge|tv|recreation|man_cave/.test(k) ? 'sofa' : /bath|toilet/.test(k) ? 'bath' : /kitchen|dining/.test(k) ? 'food' : /office|studio|computer|gym/.test(k) ? 'desk' : 'lamp'; }
+  // The colors to choose from: whites by their warmth (mirek), the others by their place in the color space of light.
+  var TINTS = [{ id: 'candle', ct: 454, show: '#ffb066' }, { id: 'warm', ct: 366, show: '#ffd2a0' }, { id: 'neutral', ct: 250, show: '#fff1e0' }, { id: 'cool', ct: 156, show: '#dfeaff' },
+    { id: 'red', xy: [.675, .322], show: '#ff3b30' }, { id: 'orange', xy: [.58, .39], show: '#ff8a1f' }, { id: 'green', xy: [.21, .66], show: '#34c759' }, { id: 'teal', xy: [.17, .37], show: '#2fd3d3' },
+    { id: 'blue', xy: [.155, .08], show: '#2f6bff' }, { id: 'purple', xy: [.245, .1], show: '#9a4dff' }, { id: 'pink', xy: [.42, .2], show: '#ff4fa3' }];
+  // Between a color on the screen and its place in the color space of light (CIE xy), which is what a lamp understands.
+  var Light = (function () {
+    function rgb(h, s) { return [0, 1, 2].map(function (n) { var k = (n === 0 ? 5 : n === 1 ? 3 : 1), x = (k + h * 6) % 6; return 1 - s * Math.max(0, Math.min(x, 4 - x, 1)); }); }
+    function xy(h, s) {
+      var c = rgb(h, s).map(function (v) { return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+      var X = c[0] * .664511 + c[1] * .154324 + c[2] * .162028, Y = c[0] * .283881 + c[1] * .668433 + c[2] * .047685, Z = c[0] * .000088 + c[1] * .07231 + c[2] * .986039, t = X + Y + Z;
+      return [X / t, Y / t].map(function (v) { return Math.round(v * 10000) / 10000; });
+    }
+    function near(p) {
+      var H = 0, S = 20, far = 9;
+      function look(h, s) { var q = xy((h + 120) % 120 / 120, s / 20), d = Math.pow(q[0] - p[0], 2) + Math.pow(q[1] - p[1], 2); if (d < far) { far = d; H = (h + 120) % 120; S = s; } }
+      var h, s, a, b;
+      for (h = 0; h < 120; h += 6) for (s = 2; s <= 20; s += 3) look(h, s);   // roughly first, then around the best: a TV is slow at this
+      for (var again = 0; again < 2; again++) { a = H; b = S; for (h = a - 6; h <= a + 6; h++) for (s = Math.max(1, b - 3); s <= Math.min(20, b + 3); s++) look(h, s); }
+      return { h: H / 120, s: S / 20 };
+    }
+    return { xy: xy, near: near, css: function (h, s) { return 'rgb(' + rgb(h, s).map(function (v) { return Math.round(v * 255); }).join(',') + ')'; } };
+  })();
+  var Hue = (function () {
+    var now = seen.hue || {}, wrong = '', touched = {}, timer = 0, reading = false;
+    now.rooms = now.rooms || [];
+    function on() { return own.hue === 'on' && TV.canHue; }
+    function onPage() { return opened && mode === 'full' && PAGES[current].id === 'lights'; }
+    function tints(r) { return TINTS.filter(function (t) { return t.ct ? r.white : r.color; }); }
+    function nearest(r) {
+      var best = '', far = 1;
+      tints(r).forEach(function (t) {
+        var d = t.ct ? r.ct ? Math.abs(t.ct - r.ct) / 20 : 1 : r.xy ? Math.sqrt(Math.pow(t.xy[0] - r.xy[0], 2) + Math.pow(t.xy[1] - r.xy[1], 2)) / .025 : 1;
+        if (d < far) { far = d; best = t.id; }
+      });
+      return best;
+    }
+    function take(s) {
+      var was = {}; wrong = '';
+      now.rooms.forEach(function (r) { was[r.id] = r; });
+      now = { linked: !!s.linked, sync: s.sync || '', rooms: (s.rooms || []).slice(0, 20).map(function (r) { var mine = Date.now() - (touched[r.id] || 0) < 2500 && was[r.id]; if (mine) mine.lost = r.lost; return mine || r; }) };   // what was changed a moment ago is truer than what the bridge says
+      seen.hue = now; updateAll();
+    }
+    function failed(e) { wrong = e.why === 'refused' || e.why === 'unlinked' ? 'refused' : 'gone'; if (wrong === 'refused') now = { linked: false, rooms: [], sync: '' }; updateAll(); }
+    function read() {
+      clearTimeout(timer);
+      if (!on() || reading) return Promise.resolve();
+      reading = true;
+      TV.appTitle(TV.syncApp).then(function (t) { return !!t; }, function () { return false; }).then(function (is) { if (seen.syncApp !== is) { seen.syncApp = is; updateAll(); } });
+      return TV.hue({ do: 'look' }).then(take, failed).then(function () { reading = false; if (onPage()) timer = setTimeout(function () { if (onPage()) read(); }, 2500); });
+    }
+    function change(i, c) {
+      var r = now.rooms[i], q;
+      if (!r) return;
+      if (c.on === undefined) c.on = true;
+      r.on = c.on; q = { do: 'set', id: r.id, on: r.on };
+      if (c.bri) q.bri = r.bri = c.bri;
+      if (c.tint) { r.ct = c.tint.ct || 0; r.xy = c.tint.xy || null; if (r.ct) q.ct = r.ct; else q.xy = r.xy; }
+      touched[r.id] = Date.now(); updateAll();
+      TV.hue(q).then(function () { touched[r.id] = Date.now(); if (!c.bri && !c.tint) setTimeout(read, 2600); }, function (e) { touched[r.id] = 0; if (e.why === 'refused') failed(e); else read(); });   // it did not do it: show what is true
+    }
+    return {
+      read: read, change: change, linked: function () { return on() && now.linked; }, syncing: function () { return on() && now.linked && !!now.sync; }, hasApp: function () { return on() && now.linked && !!seen.syncApp; },
+      room: function (i) {
+        var r = on() && now.linked && now.rooms[i];
+        return r ? { name: r.name, icon: ROOMS[kindOf(r.kind || '')], on: r.on, dim: r.dim, bri: r.bri, busy: !!(now.sync && r.sync), lost: r.lost, color: r.color, white: r.white, ct: r.ct, xy: r.xy, tints: tints(r), tint: nearest(r) } : null;
+      },
+      short: function () {
+        if (!on()) return null;
+        var n = now.rooms.filter(function (r) { return r.on && !r.lost; }).length;
+        return plain(!now.linked ? Labels.name('connect') : now.sync ? Labels.name('hueSyncing') : n ? Labels.name('lampsOn').replace('{n}', n) : Labels.name('lampsOff'));
+      },
+      trouble: function () { return !on() ? '' : !now.linked ? Labels.name('hueConnect') : wrong ? Labels.name('hueGone') : ''; },
+      stop: function () {   // its lights go off with it
+        var id = now.sync, mine = now.rooms.filter(function (r) { return r.sync; });
+        now.sync = ''; mine.forEach(function (r) { r.on = false; touched[r.id] = Date.now() + 15000; }); updateAll();
+        TV.hue({ do: 'stop', id: id }).catch(function () {}).then(function () { mine.forEach(function (r) { touched[r.id] = 0; }); setTimeout(read, 300); });
+      },
+      forget: function () { now = { linked: false, rooms: [], sync: '' }; seen.hue = now; updateAll(); TV.hue({ do: 'forget' }).catch(function () {}); },
+      mend: function (row) { if (now.linked) return read(); connect(row); }
+    };
+    // The round button on the bridge lets in whoever asks within half a minute of it.
+    function connect(row) {
+      openView(row, Labels.name('hueConnect')); list.note = Labels.help('huePress');
+      var mine = list, e = option(Labels.name('searching'), closeList), end = Date.now() + 120000;
+      setFocus(e); drawHelp();
+      (function again() {
+        if (list !== mine || !opened) return;
+        TV.hue({ do: 'link' }).then(function (s) { take(s); if (list === mine) { closeList(); var first = usable(pages[current].rows)[0]; if (first) setFocus(first.el); } }, function (x) {
+          if (list !== mine) return;
+          if (x.why === 'press') { text(e.firstChild, Labels.name('hueWaiting')); if (Date.now() < end) return setTimeout(again, 1500); }
+          text(e.firstChild, Labels.name(x.why === 'none' ? 'hueNone' : x.why === 'press' ? 'hueLate' : 'failed'));
+        });
+      })();
+    }
+  })();
+
+  /* A film in Dolby Vision has a picture mode, and a brightness, of its own. When one starts or ends, the menu would show the
+     brightness of the other until the TV has been quiet for a moment (see doubt). So the last one of each is remembered, and
+     shown at once. Only shown: changing it still waits for what the TV says. Not right after a change of input, when the TV
+     names several modes in a row. */
+  var litBy = '', cameAt = 0;
+  function lightKey(mode, range) { return [ctx.app, mode, String(range || '').replace(/ALLM$/, '')].join(' '); }
+  function foresee(x) {
+    var key = lightKey(x.mode, x.dimension.dynamicRange), v = seen.light[key], fresh = key !== litBy;
+    litBy = key;
+    if (fresh && seen.line[key] && plainly()) { takeVideo(seen.line[key]); quickLine(); }
+    if (!fresh || v === undefined || blind || !vals.picture || Date.now() - cameAt < LONGEST || TV.busy('picture', 'backlight')) return;
+    vals.picture.backlight = v;
+    updateAll();   // also while closed: it opens with what is drawn already
+  }
   function slot(app) { return app + (gaming() ? ' game' : ''); }
   function remember() {
     var v = {}, d = {};
@@ -1020,7 +1436,16 @@
       if (!k || local[c] || (vals[c] || {})[k] === undefined || !(desc[c] || {})[k]) return;
       (v[c] = v[c] || {})[k] = vals[c][k]; (d[c] = d[c] || {})[k] = desc[c][k];
     });
+    // A timer that ran then says nothing about now
+    if (v.time && vals.time.sleepEnds !== undefined) v.time.sleepTimer = 'off';
     if (ctx.app && !unsure && !blind) seen.by[seen.last[ctx.app] = slot(ctx.app)] = { vals: v, desc: d, ctx: Object.assign({}, ctx), video: live.video, vrr: live.vrr, audio: live.audio, fps: live.fps };
+    // Only under what the TV said last: closed again at once, the number shown may already be that of the next film
+    var lit = lightKey(ctx.pictureMode, ctx.range);
+    if (ctx.app && !unsure && !blind && lit === (litBy || lit) && vals.picture && vals.picture.backlight !== undefined) seen.light[lit] = vals.picture.backlight;
+    if (ctx.app && !unsure && !blind && !gaming() && lit === (litBy || lit) && live.video) {
+      seen.line[lit] = live.video;
+      if (live.audio) seen.tone[sort(live.video)] = live.audio;
+    }
     seen.app = ctx.app; seen.inputs = inputs; seen.region = region; seen.net = Net.state();
   }
   // The input chosen here is where the next opening will be: have it drawn by then.
@@ -1035,7 +1460,7 @@
     var moved = !!ctx.app;   // the very first answer is not a change: there is nothing to hold on to
     recall(app);
     if (blind) { ctx = { app: app, input: '', signal: '', pictureMode: '', range: '' }; live.video = null; live.vrr = 'off'; live.audio = ''; live.fps = 0; }
-    if (moved) doubt(true);
+    if (moved) { cameAt = Date.now(); doubt(true); }
     document.body.classList.toggle('on-home', app === HOME);
     drawInputs(); updateAll();
     if (blind && document.body.classList.contains('open')) learn(session);
@@ -1062,11 +1487,23 @@
       if (x.app) { if (x.app !== ctx.app && !going) { if (ready) remember(); goTo(x.app); if (!opened || !moved) setFocus(start()); } return; }
       said = x;
       if (!here(x)) return;
+      foresee(x);
       if (blind) { takeMode(x); updateAll(); }   // the first thing the TV says about it is not a change
+      if (!unsure && plainly() && !/game/i.test(x.mode)) return settle(x);
       if (unsure || (x.mode !== ctx.pictureMode && !TV.busy('picture', 'pictureMode'))) doubt();
     });
   }
-  function fill(m) { Object.keys(m.vals).forEach(function (c) { put(vals, c, m.vals[c]); put(desc, c, m.desc[c]); }); }
+  /* On the same input, and with no game about, there is nothing to be in doubt about: a film has started or ended. It is
+     taken at once, and what was read before it no longer counts. */
+  var turn = 0;
+  function settle(x) {
+    if (TV.busy('picture', 'pictureMode') || (x.mode === ctx.pictureMode && (x.dimension.dynamicRange || '') === ctx.range)) return;
+    turn++;
+    Object.keys(known).forEach(function (k) { if (byMode(k.split('.')[0])) delete known[k]; });
+    takeMode(x); updateAll();
+    if (opened) read((mode === 'full' ? visibleRows() : []).concat(quickRows)).then(updateAll);
+  }
+  function fill(m) { Object.keys(m.vals).forEach(function (c) { put(vals, c, m.vals[c]); put(desc, c, m.desc[c]); }); drawSleep(); }
   function recall(app) {
     var m = seen.by[seen.last[app]];
     blind = !m;
@@ -1097,7 +1534,7 @@
     tidy = false;
     direct = view === 'full';
     if (direct) { opener = gear; openFull(undefined, true); }   // read once the panel stands still
-    drawClock();
+    drawClock(); drawSleep();
     clearInterval(ticking); ticking = setInterval(tick, 4000);
     // Nothing is waited for: the panel is laid out already, with what this input looked like last.
     if (loaded && !blind) come();
@@ -1105,8 +1542,16 @@
       .then(function () { loaded = true; requestAnimationFrame(come); });
     function come() {
       if (!still(mine)) return;
+      var first = Themes.open();
+      if (first) first.then(appear); else appear();
+    }
+    function appear() {
+      if (!still(mine)) return;
       document.body.classList.add('open');
+      // The one thing asked while the panel still moves: a film may have changed the picture without a word from the TV.
+      requestAnimationFrame(function () { TV.video().then(function (v) { if (still(mine) && v && plainly()) { takeVideo(v); quickLine(); } }).catch(function () {}); });
       settled(function () {
+        if (still(mine)) Themes.settled();
         if (direct && still(mine)) readFull();
         refresh(mine).then(function () { if (still(mine) && mode === 'quick' && !list && !moved) setFocus(start()); });
       });
@@ -1126,6 +1571,7 @@
   var loaded = false;
   function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
   function logosReady() {   // only when the page has just been loaded
+    if (Themes.waiting()) return Themes.ready().then(logosReady);
     var c = [].slice.call(grid.querySelectorAll('canvas'));
     return c.every(function (x) { return x.ready || !x.parentNode; }) ? Promise.resolve() : wait(15).then(logosReady);
   }
@@ -1133,8 +1579,8 @@
   function close(action, delay) {
     if (!opened) return;
     opened = ready = false; waiting = [];
-    endLive(); clearInterval(ticking);
-    document.body.classList.remove('open');
+    endLive(); clearInterval(ticking); clearTimeout(counting);
+    document.body.classList.remove('open'); Themes.close();
     closing = setTimeout(function () {
       // Hidden first, then the input changes, in this order: the TV throws away a menu that is still up when another
       // input comes, and the next opening would have to load it from nothing.
@@ -1204,7 +1650,7 @@
     if (!hit(e.target, '.panel')) return close();
     var t = hit(e.target, '.item,.head');
     if (!t) return;
-    if (t.row) { if (t.row.usable()) t.row.point(e); } else if (t.press) t.press();
+    if (t.row) { if (t.row.usable()) t.row.point(e); } else if (t.steer) t.point(e); else if (t.press) t.press();
   });
   document.addEventListener('wheel', function (e) { if (opened) move(0, e.deltaY > 0 ? 1 : -1); });
 
