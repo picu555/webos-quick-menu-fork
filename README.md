@@ -61,7 +61,7 @@ Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many ar
 - **One card for each room:** its switch, its brightness and its colors together. OK turns it on or off, left and right make it darker or brighter. With the pointer, click the switch, the slider or a color
 - **Every color:** the last dot opens a field with all of them, a bar for the whites and one for the brightness. The light follows while you move. Lamps that can only be dimmed get no colors
 - **Hue Sync:** if its app is on the TV, or something is syncing, a card says whether it is on. One press stops it, and its lights go off. When it is off, one press opens the Hue Sync app, because that app is the only one that can start it or change its settings. The rooms it is using say so. Without Hue Sync there is no such card
-- **No power:** a room the bridge cannot reach says so, for example when its wall switch is off
+- **No power:** a room the bridge cannot reach says so, for example when its wall switch is off. The menu asks every few seconds, but the bridge itself can take longer to notice. OK on such a room tries it again
 - **Set up once:** turn on *Hue lights* in the gear, under *Menu*, open *Lights*, choose *Connect your Hue Bridge* and press the round button on the bridge. *Disconnect the Hue Bridge* is a button at the bottom of the page, and asks first
 - **Made for** the white square Hue Bridge and the Bridge Pro. The TV talks to the bridge directly at home; only finding it may ask Hue's own list of bridges. The key stays on the TV, readable by root alone. Not on [older TVs](#older-tvs)
 
