@@ -1664,7 +1664,7 @@
   document.addEventListener('wheel', function (e) { if (opened) move(0, e.deltaY > 0 ? 1 : -1); });
 
   // The Settings button launches the app again while it is loaded: it opens or closes the menu.
-  // One press can arrive twice, about 0.2 seconds apart (seen on an LG C6): the second would close what the first has opened.
+  // Two taps in a hurry count as one: the second would close what the first has only just opened.
   var pressed = 0;
   document.addEventListener('webOSRelaunch', function (e) {
     var p = (e && e.detail) || {}, now = Date.now();

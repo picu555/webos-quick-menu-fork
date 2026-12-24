@@ -13,5 +13,5 @@ await p.evaluate(()=>document.querySelector('.gear').press()); await p.waitForTi
 await K('Escape'); await p.waitForTimeout(300); ok('one more closes the menu',!(await p.evaluate(()=>Menu.isOpen())));
 // The Settings button
 const press=(...gaps)=>p.evaluate(async gaps=>{const hit=()=>document.dispatchEvent(new CustomEvent('webOSRelaunch',{detail:{}})); hit(); for(const g of gaps){await new Promise(r=>setTimeout(r,g)); hit()} await new Promise(r=>setTimeout(r,300)); return Menu.isOpen()},gaps);
-await p.waitForTimeout(500); ok('one press that arrives twice opens it, once',await press(190)); await p.waitForTimeout(400); ok('and closes it, once',!(await press(250))); await p.waitForTimeout(400); ok('two real presses: open and closed again',!(await press(570)));
+await p.waitForTimeout(500); ok('two taps in a hurry open it, once',await press(190)); await p.waitForTimeout(400); ok('and close it, once',!(await press(250))); await p.waitForTimeout(400); ok('two real presses: open and closed again',!(await press(570)));
 await b.close(); done('BACK');
