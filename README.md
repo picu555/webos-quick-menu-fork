@@ -7,7 +7,7 @@
 
 More looks for the menu, your Philips Hue lights in it, less waiting, and names and logos that fit your devices. The original Black look stays the default, and nothing of the original is taken away. All of it is on the branch [`glass-theme`](https://github.com/picu555/webos-quick-menu-fork/tree/glass-theme).
 
-**[New looks](#new-looks) · [A look for each input](#a-look-for-each-input) · [New settings](#new-settings) · [Lights](#lights) · [Faster](#faster-in-every-look) · [Names and logos](#names-and-logos) · [Install](#install-the-fork)**
+**[New looks](#new-looks) · [A look for each input](#a-look-for-each-input) · [New settings](#new-settings) · [Lights](#lights) · [Faster](#faster-in-every-look) · [Names and logos](#names-and-logos) · [From the original](#from-version-130-of-the-original) · [Install](#install-the-fork)**
 
 ### New looks
 
@@ -60,7 +60,7 @@ Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many ar
 
 - **One card for each room:** its switch, its brightness and its colors together. OK turns it on or off, left and right make it darker or brighter. With the pointer, click the switch, the slider or a color
 - **Every color:** the last dot opens a field with all of them, a bar for the whites and one for the brightness. The light follows while you move. Lamps that can only be dimmed get no colors
-- **Hue Sync:** if its app is on the TV, or something is syncing, a card says whether it is on. One press stops it. When it is off, one press opens the Hue Sync app, because that app is the only one that can start it or change its settings. The rooms it is using say so. Without Hue Sync there is no such card
+- **Hue Sync:** if its app is on the TV, or something is syncing, a card says whether it is on. One press stops it, and its lights go off. When it is off, one press opens the Hue Sync app, because that app is the only one that can start it or change its settings. The rooms it is using say so. Without Hue Sync there is no such card
 - **No power:** a room the bridge cannot reach says so, for example when its wall switch is off
 - **Set up once:** turn on *Hue lights* in the gear, under *Menu*, open *Lights*, choose *Connect your Hue Bridge* and press the round button on the bridge. *Disconnect the Hue Bridge* is a button at the bottom of the page, and asks first
 - **Made for** the white square Hue Bridge and the Bridge Pro. The TV talks to the bridge directly at home; only finding it may ask Hue's own list of bridges. The key stays on the TV, readable by root alone. Not on [older TVs](#older-tvs)
@@ -77,6 +77,18 @@ Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many ar
 - **Wi-Fi name:** select the Wi-Fi icon to see which network the TV is on, in Glass
 
 <img src="docs/glass/wifi-name.jpg" width="430" alt="The name of the network under the Wi-Fi icon"> <img src="docs/glass/pc-logo.jpg" width="430" alt="The gaming PC logo">
+
+### From version 1.3.0 of the original
+
+These are the work of [Luciano-Gert](https://github.com/Luciano-Gert/webos-quick-menu), fitted to every look here:
+
+- **Sleep timer:** it really turns the TV off now, and the time left counts down at the top of the menu
+- **Glasshouse 0.19 and newer** work, and a Glasshouse update is noticed right after installing, without a restart of the TV
+- **The menu's own settings** are saved at once, also if the TV is turned off with the menu open
+- **TV info in the quick menu:** the webOS version, root status and IP address in one line. Off unless you turn it on, in the gear under *Menu*
+- **The gear** opens on the icons of the pages, so every page is a press or two away
+
+His own themes, such as Liquid Glass, are not in this fork.
 
 ### Tested
 
