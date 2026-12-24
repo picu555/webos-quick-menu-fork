@@ -42,9 +42,9 @@
   function cms(a) { return p('cms' + a, { needs: CMS, map: function (v) { return { k: 'colorManagement' + a + cap(v.colorManagementColorSystem) }; } }); }
 
   // Most used first; the last one sits at the bottom of the rail.
-  // The rooms of the Hue Bridge. How many there are is only known later, so there are rows to spare.
+  // The rooms of the Hue Bridge, each with a row for its switch and brightness and one for its color. How many there are is only known later, so there are rows to spare.
   var lamps = [];
-  for (var i = 0; i < 20; i++) lamps.push(s('hue', 'room' + i, { lamp: true, slot: i, step: 5 }));
+  for (var i = 0; i < 20; i++) lamps.push({ lamp: i }, { tint: i });
 
   root.PAGES = [
     { id: 'picture', perInput: true, rows: [

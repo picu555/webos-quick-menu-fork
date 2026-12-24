@@ -96,8 +96,18 @@ svg{flex:none;display:block}
 #quick .ctl .value{max-width:200px}
 .slim .track,.slim.flip .value{display:none}
 
-/* A room of the Hue Bridge */
-.lamp .num{width:62px}
+/* A room of the Hue Bridge, with its colors in the row under it */
+.lamp{position:relative}
+#full .lamp.up{height:88px;padding-bottom:26px}
+#full .lamp .track{position:absolute;left:24px;right:24px;bottom:16px;width:auto;height:8px;border-radius:4px}
+.lamp .num{width:70px}
+.lamp .note{white-space:nowrap}
+.lamp .switch{margin-left:16px}
+.dots{display:flex;flex:none}
+.num:empty{display:none}
+.tint .name{font-size:22px}
+.dot2{display:block;width:30px;height:30px;margin-left:5px;border-radius:50%;border:3px solid transparent;background-clip:padding-box!important}
+.dot2.on{box-shadow:0 0 0 3px currentColor}
 
 /* The top bar: the time, the network, the full panel */
 #bar{flex:none;display:flex;align-items:center;height:64px;margin:-7px 0 10px;padding:0 7px 0 24px}
@@ -148,6 +158,7 @@ svg{flex:none;display:block}
 .head .where{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;margin-left:auto;padding-left:20px;font-family:Manrope,sans-serif;font-size:20px;color:var(--dim)}
 .head svg{width:30px;height:30px;margin-right:16px}
 .clip{flex:1;min-height:0;overflow:hidden}
+.scroll::before{content:'';display:table}   /* the first row's margin counts as part of it, or scrolling ends too early */
 .scroll{will-change:transform;transition:transform .12s ease-out}
 #full .row{height:60px}
 #help{flex:none;height:72px;padding:10px 24px 0;font-size:19px;line-height:28px;color:var(--dim)}

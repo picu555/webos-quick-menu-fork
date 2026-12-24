@@ -148,20 +148,16 @@
 .glass .solo::before{display:none}
 .glass .solo .row.focus{background:var(--pick)}
 
-/* A room of the Hue Bridge: the whole row is its light, warm as far as it is turned up. --w: the row's width, --x: where its name begins */
-.glass{--w:644px;--x:63px}
-.glass #full .lamp{position:relative;height:72px;margin-bottom:10px;border-radius:26px;background:var(--plate);color:var(--fg);box-shadow:none}
-.glass .lamp .step{display:none}
-.glass .lamp .ctl{position:static}
-.glass .lamp .track{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:26px;background:none}
-.glass .lamp .fill,.glass .lamp.focus .fill{background:#f7dd94}
-.glass #full .lamp .tile,.glass #full .lamp.focus .tile{position:relative;z-index:1;background:none;color:inherit}
-.glass .lamp .name,.glass .lamp .num{position:relative;z-index:1;color:transparent;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.glass .lamp .name{background-image:linear-gradient(90deg,#2b2410,#2b2410 calc(var(--part)*var(--w) - var(--x)),var(--fg) calc(var(--part)*var(--w) - var(--x) + 1px))}
-.glass .lamp .num{width:70px;font-weight:650;background-image:linear-gradient(90deg,#2b2410,#2b2410 calc(var(--part)*var(--w) - var(--w) + 90px),var(--fg) calc(var(--part)*var(--w) - var(--w) + 91px))}
-.glass .lamp.lit .tile{color:#2b2410!important}
-.glass #full .lamp+.gap,.glass #full .lamp[hidden]+.gap{margin-top:22px}
-.glass .lamp.focus::after{content:'';position:absolute;z-index:2;left:0;top:0;right:0;bottom:0;border:4px solid var(--pick);border-radius:inherit}
+/* A room of the Hue Bridge: a card with its switch, its brightness and, under it, its colors */
+.glass #full .lamp{height:68px;margin:12px 0 0;padding:0 20px 0 14px;border-radius:26px}
+.glass #full .lamp.up{height:104px;padding-bottom:36px}
+.glass #full .lamp .track{left:20px;right:20px;bottom:18px;height:14px;border-radius:7px}
+.glass #full .tint{height:58px;margin:4px 0 0;padding:0 16px 0 20px;border-radius:26px}
+.glass #full .lamp .tile{background:none;color:inherit}
+.glass .dot2{width:34px;height:34px;margin-left:8px}
+.glass .tint .name{font-size:20px;font-weight:400}
+.glass #full .lamp.dead .name,.glass #full .lamp.dead .tile{opacity:.5}
+.glass #full .lamp+.tint+.gap,.glass #full .tint[hidden]+.gap{margin-top:22px}
 
 /* Side panel: solid, along the whole side of the screen, everything on it round */
 .glass-side{--plate:#2a2e37;--pick:#b9d2ff;--picked:#0c2550;--bar:#b9d2ff;--full:#b9d2ff;--groove:#474c59}
@@ -192,9 +188,6 @@
 .glass-side #quick .big{height:84px;margin:0 0 18px;border-radius:42px}
 .glass-side #quick .big .track{height:84px;border-radius:42px}
 .glass-side .row{border-radius:42px;padding:0 28px 0 16px}
-html.glass-side{--w:620px;--x:70px}
-.glass-side #full .lamp,.glass-side .lamp .track{border-radius:36px}
-.glass-side #full .lamp{padding-right:20px}
 .glass-side .row .tile{padding:5px;background:none;color:inherit}
 .glass-side #quick .view:not(.game) .row:not(.big){height:80px;margin-bottom:12px}
 .glass-side .view:not(.game) .rule:not(.foot){height:18px}

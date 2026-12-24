@@ -54,7 +54,7 @@
   /* ---- what is known about the TV: vals and desc by category and key ---- */
   var vals = {}, desc = {}, ctx = { input: '', signal: '', pictureMode: '', app: '' }, inputs = [], cards = {};
   // Settings that are not in the TV's settings service: this menu's own, and the network.
-  var local = { menu: function (k, v) { if (k === 'hue') { showTabs(); Hue.read(); } if (k === 'panelSide') own.placed = true; if (k === 'lookMode') own.lookFor = v === 'each' && placeNow() || 'all'; if (LOOK.indexOf(k) >= 0) keepLook(); saveOwn(); redress(); if (LOOK.concat('lookMode').indexOf(k) >= 0) { drawInputs(); drawClock(); } }, net: function (k, v) { Net.write(k, v); }, hue: function (k, v) { Hue.write(k, v); } };
+  var local = { menu: function (k, v) { if (k === 'hue') { showTabs(); Hue.read(); } if (k === 'panelSide') own.placed = true; if (k === 'lookMode') own.lookFor = v === 'each' && placeNow() || 'all'; if (LOOK.indexOf(k) >= 0) keepLook(); saveOwn(); redress(); if (LOOK.concat('lookMode').indexOf(k) >= 0) { drawInputs(); drawClock(); } }, net: function (k, v) { Net.write(k, v); }, };
   // Nothing is changed from a remembered value: every key has to be read since the menu opened, because the
   // input, or another remote, may have changed it. known: key -> the opening it was last read in.
   var known = {}, session = 0;
@@ -220,15 +220,14 @@
   function specId(s) { return s.c + '.' + s.k; }
   function makeRow(spec, iconName, page) {
     var info = spec.act && ACTS[spec.act];
-    var row = { spec: spec, el: el('item row' + (spec.big ? ' big' : '') + (spec.gap ? ' gap' : '') + (spec.lamp ? ' lamp' : '') + (spec.act ? ' act act-' + spec.act : ''), (iconName ? ICON[iconName] : '') + '<span class="name"></span><div class="ctl"></div>') };
+    var row = { spec: spec, el: el('item row' + (spec.big ? ' big' : '') + (spec.gap ? ' gap' : '') + (spec.act ? ' act act-' + spec.act : ''), (iconName ? ICON[iconName] : '') + '<span class="name"></span><div class="ctl"></div>') };
     var name = row.el.querySelector('.name'), ctl = row.el.querySelector('.ctl'), kind = null, d, parts = {};
     var label = spec.name || spec.k || spec.act;
     row.el.row = row;
     // The key in use, and the place in it when it holds a list.
     function real() { return spec.map ? spec.map(vals[spec.c] || {}, desc[spec.c] || {}) : { k: spec.k }; }
-    row.label = function () { return spec.lamp ? Hue ? Hue.name(spec.slot) : '' : info && info.title ? info.title(spec) : spec.pinned ? Labels.short(label) : Labels.name(label); };
+    row.label = function () { return info && info.title ? info.title(spec) : spec.pinned ? Labels.short(label) : Labels.name(label); };
     row.help = function () {
-      if (spec.lamp) return Labels.help(Hue && Hue.syncing() ? 'lampSync' : kind === 'number' ? 'lamp' : 'lampSwitch');
       if (spec.c === 'menu' && label === 'glassStyle') return Labels.help('style_' + own.glassStyle);
       if (spec.c === 'menu' && label === 'lookMode') return own.lookMode !== 'match' ? Labels.help('mode_' + own.lookMode)
         : Glass.tone() ? Labels.help('toneNow').replace('{c}', Labels.value('menuColor', Glass.tone())).replace('{n}', inputName()) : Labels.help('toneNone');
@@ -279,11 +278,10 @@
       var k = d.max !== undefined ? 'number' : d.values.length === 2 && d.values.every(function (x) { return /^(on|off|true|false)$/.test(String(x)); }) ? 'switch' : 'choice';
       if (k !== kind) build(k);
       if (k === 'number') {
-        text(parts.num, !spec.lamp ? String(v) : v ? v + '%' : Labels.value('', 'off')); ends(Number(v) <= d.min, Number(v) >= d.max);
+        text(parts.num, String(v)); ends(Number(v) <= d.min, Number(v) >= d.max);
         var part = d.min < 0 ? Number(v) / d.max : (Number(v) - d.min) / (d.max - d.min);
         parts.fill.style.transform = 'scaleX(' + part + ')';
-        if (spec.big || spec.lamp) row.el.style.setProperty('--part', part);
-        if (spec.lamp) row.el.classList.toggle('lit', part > .08);
+        if (spec.big) row.el.style.setProperty('--part', part);
       } else if (k === 'switch') {
         text(parts.value, Labels.value(spec.k, isOn(v) ? 'on' : 'off'));
         parts.switch.classList.toggle('on', isOn(v)); ends(!isOn(v), isOn(v));
@@ -296,7 +294,6 @@
         ends(i <= 0, i === list.length - 1);
       }
       if (spec.pinned) fit();
-      if (spec.lamp) { var room = row.el.querySelector('.icon'), look = Hue ? Hue.icon(spec.slot) : ''; if (room && room.look !== look) { room.look = look; room.innerHTML = look; } }
     };
     // In the narrow quick menu a long name wins from the slider, or from the word beside a switch.
     // Measured with both arrows there, so that nothing is cut when the row is selected.
@@ -357,7 +354,7 @@
       if (spec.press) return spec.press();
       if (info) return info.press && info.press(spec, row);
       if (spec.launch) return leaveTo(spec.launch);
-      whenKnown(row, function () { if (kind === 'switch') row.toggle(); else if (spec.lamp) Hue.flip(spec.slot); else if (kind === 'choice') openList(row); });
+      whenKnown(row, function () { if (kind === 'switch') row.toggle(); else if (kind === 'choice') openList(row); });
     };
     row.point = function (e) {   // pointer click
       if (kind && kind !== 'switch' && parts.prev.contains(e.target)) row.nudge(-1);
@@ -612,6 +609,62 @@
 
   /* ---- the full panel: tabs on the left, one flat page each ---- */
   var full = $('#full'), rail = $('#rail'), fullArea = $('#full .area'), help = $('#help'), tabs = [], pages = [], current = 0, zone = 'page';
+  /* ---- a room of the Hue Bridge: its switch and its brightness, and under it its color. Hue has what they show ---- */
+  function lampRow(cls, html, i) {
+    var row = { spec: { lamp: i }, el: el('item row ' + cls, html) };
+    row.el.row = row; row.el.hidden = true;
+    row.usable = function () { return !row.el.hidden; };
+    return row;
+  }
+  function inside(e, x) { var b = e.getBoundingClientRect(); return x.clientX >= b.left - 14 && x.clientX <= b.right + 14 && x.clientY >= b.top - 14 && x.clientY <= b.bottom + 14 && b.width ? Math.max(0, Math.min(1, (x.clientX - b.left) / b.width)) : -1; }
+  function makeLamp(i) {
+    var row = lampRow('lamp', icon('').replace('class="icon"', 'class="icon tile"') + '<span class="name"></span><div class="ctl"><span class="note"></span><span class="num"></span><div class="switch"><div class="knob"></div></div></div><div class="track"><div class="fill"></div></div>', i);
+    var q = row.el.querySelector.bind(row.el), pic = q('.icon'), track = q('.track');
+    function x() { return Hue && Hue.room(i); }
+    row.label = function () { return (x() || {}).name || ''; };
+    row.help = function () { var r = x() || {}; return Labels.help(r.busy ? 'lampSync' : r.lost ? 'lampLost' : !r.on ? 'lampOff' : r.dim ? 'lamp' : 'lampSwitch'); };
+    row.update = function () {
+      var r = x();
+      row.el.hidden = !r;
+      if (!r) return;
+      var free = !r.busy && !r.lost, up = free && r.on && r.dim;
+      text(q('.name'), r.name); text(q('.note'), r.busy ? Labels.name('hueSyncing') : r.lost ? Labels.name('lampLost') : ''); text(q('.num'), up ? r.bri + '%' : '');
+      if (pic.look !== r.icon) { pic.look = r.icon; pic.innerHTML = r.icon; }
+      row.el.classList.toggle('dead', !!r.lost); row.el.classList.toggle('up', !!up);
+      q('.switch').hidden = !free; q('.switch').classList.toggle('on', r.on); track.hidden = !up;
+      q('.fill').style.transform = 'scaleX(' + r.bri / 100 + ')';
+    };
+    row.steps = function () { var r = x(); return !!r && r.on && r.dim && !r.busy && !r.lost; };
+    row.nudge = function (by) { var r = x(); Hue.change(i, { bri: Math.max(1, Math.min(100, by > 0 && r.bri < 5 ? 5 : r.bri + by * 5)) }); };
+    row.press = function () {
+      var r = x();
+      if (r.busy) return ask(row, Labels.name('hueSync'), Labels.help('lampSync'), Labels.name('hueStopNow'), function () { closeList(); Hue.stop(); });
+      if (!r.lost) Hue.change(i, { on: !r.on });
+    };
+    // With the pointer: on the slider it is the brightness, anywhere else the switch.
+    row.point = function (e) { var at = row.steps() ? inside(track, e) : -1; if (at >= 0) Hue.change(i, { bri: Math.max(1, Math.round(at * 100)) }); else row.press(); };
+    return row;
+  }
+  function makeTint(i) {
+    var row = lampRow('tint', '<span class="name"></span><div class="dots"></div>', i), dots = row.el.lastChild, shown = '';
+    function x() { return Hue && Hue.room(i); }
+    row.label = function () { return Labels.name('tint'); };
+    row.help = function () { return Labels.help('tint'); };
+    row.update = function () {
+      var r = x(), list = r && r.on && !r.busy && !r.lost ? r.tints : [], key = list.map(function (t) { return t.id; }).join();
+      row.el.hidden = !list.length;
+      if (!list.length) return;
+      text(row.el.firstChild, r.tint ? Labels.value('tint', r.tint) : Labels.name('tint'));
+      if (key !== shown) { shown = key; dots.innerHTML = list.map(function (t) { return '<i class="dot2" style="background:' + t.show + '"></i>'; }).join(''); }
+      [].forEach.call(dots.children, function (d, n) { d.classList.toggle('on', list[n].id === r.tint); });
+    };
+    row.steps = function () { return true; };
+    row.nudge = function (by) { var l = x().tints, at = l.map(function (t) { return t.id; }).indexOf(x().tint), to = at < 0 ? (by > 0 ? 0 : l.length - 1) : at + by; if (l[to]) Hue.change(i, { tint: l[to] }); };
+    row.press = function () {};
+    row.point = function (e) { [].some.call(dots.children, function (d, n) { var b = d.getBoundingClientRect(); if (e.clientX < b.left - 5 || e.clientX > b.right + 5) return false; Hue.change(i, { tint: x().tints[n] }); return true; }); };
+    return row;
+  }
+
   PAGES.forEach(function (p, i) {
     var tab = el('item tab', ICON[p.id]);
     tab.index = i;
@@ -619,7 +672,7 @@
     rail.appendChild(tab); tabs.push(tab);
     var v = el('view', '<div class="head"><span></span><span class="where"></span></div><div class="clip"><div class="scroll"></div></div>');
     v.hidden = true;
-    var rows = p.rows.map(function (s) { var r = makeRow(s, '', p.id); v.querySelector('.scroll').appendChild(r.el); return r; });
+    var rows = p.rows.map(function (s) { var r = s.lamp !== undefined ? makeLamp(s.lamp) : s.tint !== undefined ? makeTint(s.tint) : makeRow(s, '', p.id); v.querySelector('.scroll').appendChild(r.el); return r; });
     fullArea.appendChild(v);
     pages.push({ def: p, view: v, rows: rows, at: null });
   });
@@ -1148,51 +1201,61 @@
     desk: '<rect x="3.500" y="5" width="17" height="11" rx="2"/><path d="M12 16v3.500M8.500 19.500h7"/>', lamp: '<path d="M8.500 4h7l3 7.500h-13zM12 11.500V20M8.500 20h7"/>'
   };
   function kindOf(k) { return /bed|nursery|guest/.test(k) ? 'bed' : /living|lounge|tv|recreation|man_cave/.test(k) ? 'sofa' : /bath|toilet/.test(k) ? 'bath' : /kitchen|dining/.test(k) ? 'food' : /office|studio|computer|gym/.test(k) ? 'desk' : 'lamp'; }
+  // The colors to choose from: whites by their warmth (mirek), the others by their place in the color space of light.
+  var TINTS = [{ id: 'candle', ct: 454, show: '#ffb066' }, { id: 'warm', ct: 366, show: '#ffd2a0' }, { id: 'neutral', ct: 250, show: '#fff1e0' }, { id: 'cool', ct: 156, show: '#dfeaff' },
+    { id: 'red', xy: [.675, .322], show: '#ff3b30' }, { id: 'orange', xy: [.58, .39], show: '#ff8a1f' }, { id: 'green', xy: [.21, .66], show: '#34c759' }, { id: 'teal', xy: [.17, .37], show: '#2fd3d3' },
+    { id: 'blue', xy: [.155, .08], show: '#2f6bff' }, { id: 'purple', xy: [.245, .1], show: '#9a4dff' }, { id: 'pink', xy: [.42, .2], show: '#ff4fa3' }];
   var Hue = (function () {
-    var now = seen.hue || { linked: false, rooms: [], sync: '' }, wrong = '', touched = {}, last = {}, timer = 0, reading = false;
+    var now = seen.hue || {}, wrong = '', touched = {}, timer = 0, reading = false;
+    now.rooms = now.rooms || [];
     function on() { return own.hue === 'on' && TV.canHue; }
     function onPage() { return opened && mode === 'full' && PAGES[current].id === 'lights'; }
-    function put(i, r) { vals.hue['room' + i] = r.dim ? (r.on ? Math.max(1, r.bri) : 0) : r.on ? 'on' : 'off'; }
-    function draw() {
-      vals.hue = {}; desc.hue = {};
-      now.rooms.forEach(function (r, i) {
-        put(i, r); if (r.on && r.bri) last[r.id] = r.bri;
-        desc.hue['room' + i] = r.dim ? { visible: true, active: true, min: 0, max: 100 } : { visible: true, active: true, values: ['on', 'off'] };
+    function tints(r) { return TINTS.filter(function (t) { return t.ct ? r.white || r.color : r.color; }); }
+    function nearest(r) {
+      var best = '', far = 1;
+      tints(r).forEach(function (t) {
+        var d = t.ct ? r.ct ? Math.abs(t.ct - r.ct) / 45 : 1 : r.xy ? Math.sqrt(Math.pow(t.xy[0] - r.xy[0], 2) + Math.pow(t.xy[1] - r.xy[1], 2)) / .07 : 1;
+        if (d < far) { far = d; best = t.id; }
       });
+      return best;
     }
-    function show() { draw(); updateAll(); }
     function take(s) {
       var was = {}; wrong = '';
       now.rooms.forEach(function (r) { was[r.id] = r; });
       now = { linked: !!s.linked, sync: s.sync || '', rooms: (s.rooms || []).slice(0, 20).map(function (r) { return Date.now() - (touched[r.id] || 0) < 2500 && was[r.id] || r; }) };   // what was changed a moment ago is truer than what the bridge says
-      seen.hue = now; show();
+      seen.hue = now; updateAll();
     }
-    function failed(e) { wrong = e.why === 'refused' || e.why === 'unlinked' ? 'refused' : 'gone'; if (wrong === 'refused') now = { linked: false, rooms: [], sync: '' }; show(); }
+    function failed(e) { wrong = e.why === 'refused' || e.why === 'unlinked' ? 'refused' : 'gone'; if (wrong === 'refused') now = { linked: false, rooms: [], sync: '' }; updateAll(); }
     function read() {
       clearTimeout(timer);
       if (!on() || reading) return Promise.resolve();
       reading = true;
       return TV.hue({ do: 'look' }).then(take, failed).then(function () { reading = false; if (onPage()) timer = setTimeout(function () { if (onPage()) read(); }, 2500); });
     }
-    function send(r) {
-      touched[r.id] = Date.now();
-      TV.hue({ do: 'set', id: r.id, on: r.on, bri: r.dim && r.on ? r.bri : undefined }).then(function () { touched[r.id] = Date.now(); }, function (e) { touched[r.id] = 0; if (e.why === 'refused') failed(e); else read(); });
+    function change(i, c) {
+      var r = now.rooms[i], q;
+      if (!r) return;
+      if (c.on === undefined) c.on = true;
+      r.on = c.on; q = { do: 'set', id: r.id, on: r.on };
+      if (c.bri) q.bri = r.bri = c.bri;
+      if (c.tint) { r.ct = c.tint.ct || 0; r.xy = c.tint.xy || null; if (r.ct) q.ct = r.ct; else q.xy = r.xy; }
+      touched[r.id] = Date.now(); updateAll();
+      TV.hue(q).then(function () { touched[r.id] = Date.now(); if (c.on && !c.bri && !c.tint) setTimeout(read, 2600); }, function (e) { touched[r.id] = 0; if (e.why === 'refused') failed(e); else read(); });   // it did not do it: show what is true
     }
-    function change(i, v) { var r = now.rooms[i]; if (!r) return; if (r.on && r.bri) last[r.id] = r.bri; r.on = v === 'on' || v > 0; if (v > 0) r.bri = v; put(i, r); send(r); }
-    draw();
     return {
-      read: read, linked: function () { return on() && now.linked; }, syncing: function () { return on() && now.linked && !!now.sync; },
-      name: function (i) { return (now.rooms[i] || {}).name || ''; }, icon: function (i) { return ROOMS[kindOf((now.rooms[i] || {}).kind || '')]; },
-      write: function (k, v) { change(Number(k.slice(4)), v); },
-      flip: function (i) { var r = now.rooms[i]; if (r) { change(i, r.on ? 0 : last[r.id] || r.bri || 100); updateAll(); } },
+      read: read, change: change, linked: function () { return on() && now.linked; }, syncing: function () { return on() && now.linked && !!now.sync; },
+      room: function (i) {
+        var r = on() && now.linked && now.rooms[i];
+        return r ? { name: r.name, icon: ROOMS[kindOf(r.kind || '')], on: r.on, dim: r.dim, bri: r.bri, busy: !!(now.sync && r.sync), lost: r.lost, tints: tints(r), tint: nearest(r) } : null;
+      },
       short: function () {
         if (!on()) return null;
-        var n = now.rooms.filter(function (r) { return r.on; }).length;
+        var n = now.rooms.filter(function (r) { return r.on && !r.lost; }).length;
         return plain(!now.linked ? Labels.name('connect') : now.sync ? Labels.name('hueSyncing') : n ? Labels.name('lampsOn').replace('{n}', n) : Labels.name('lampsOff'));
       },
       trouble: function () { return !on() ? '' : !now.linked ? Labels.name('hueConnect') : wrong ? Labels.name('hueGone') : ''; },
       stop: function () { var id = now.sync; now.sync = ''; updateAll(); TV.hue({ do: 'stop', id: id }).catch(function () {}).then(function () { setTimeout(read, 700); }); },
-      forget: function () { now = { linked: false, rooms: [], sync: '' }; seen.hue = now; show(); TV.hue({ do: 'forget' }).catch(function () {}); },
+      forget: function () { now = { linked: false, rooms: [], sync: '' }; seen.hue = now; updateAll(); TV.hue({ do: 'forget' }).catch(function () {}); },
       mend: function (row) { if (now.linked) return read(); connect(row); }
     };
     // The round button on the bridge lets in whoever asks within half a minute of it.

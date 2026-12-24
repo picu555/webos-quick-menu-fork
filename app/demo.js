@@ -53,7 +53,7 @@
     return new Promise(function (ok, no) { setTimeout(function () { if (fail) no(new Error('refused')); else ok(r); }, 15); });
   };
   // A Hue Bridge with four rooms: demo.hue.pressed is its button, demo.hue.dead takes its power away
-  demo.hue = { linked: false, pressed: false, dead: false, calls: [], sync: '', rooms: [['Living room', 'living_room', true, 100], ['Bedroom', 'bedroom', true, 70], ['Kitchen', 'kitchen', false, 0], ['Hallway', 'hallway', false, 0]].map(function (r, i) { return { id: 'g' + i, name: r[0], kind: r[1], on: r[2], bri: r[3], dim: true }; }) };
+  demo.hue = { linked: false, pressed: false, dead: false, calls: [], sync: '', rooms: [['Living room', 'living_room', true, 100], ['Bedroom', 'bedroom', true, 70], ['Kitchen', 'kitchen', false, 0], ['Hallway', 'hallway', false, 0]].map(function (r, i) { return { id: 'g' + i, name: r[0], kind: r[1], on: r[2], bri: r[3], dim: true, color: i !== 3, white: true, ct: i ? 366 : 0, xy: i ? null : [.155, .08], sync: i === 2, lost: false }; }) };
   root.demoHue = function (o) {
     var h = demo.hue, r = {}, x = h.rooms.filter(function (y) { return y.id === o.id; })[0];
     h.calls.push(JSON.parse(JSON.stringify(o)));
@@ -61,7 +61,7 @@
     else if (o.do === 'link' && !h.pressed) r = { error: 'press' };
     else if (o.do === 'link' || (o.do === 'look' && h.linked)) { h.linked = true; r = { linked: true, sync: h.sync, rooms: h.rooms }; }
     else if (o.do === 'look') r = { linked: false };
-    else if (o.do === 'set') { x.on = o.on; if (o.bri) x.bri = o.bri; }
+    else if (o.do === 'set') { if (h.sync && x.sync) r = {}; else if (x.stubborn) r = { error: 'not' }; else { x.on = o.on; if (o.bri) x.bri = o.bri; if (o.ct) { x.ct = o.ct; x.xy = null; } if (o.xy) { x.xy = o.xy; x.ct = 0; } } }
     else if (o.do === 'stop') h.sync = '';
     else if (o.do === 'forget') h.linked = h.pressed = false;
     return new Promise(function (ok) { r = JSON.parse(JSON.stringify(r)); setTimeout(function () { ok(r); }, 40); });

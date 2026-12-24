@@ -13,7 +13,10 @@ var MADE = String(fs.statSync(__filename).mtime.getTime());   // a new version r
 
 function keep(f, text) { fs.writeFileSync(f + '.new', text, { mode: 384 }); fs.renameSync(f + '.new', f); }
 function kept() { try { return JSON.parse(fs.readFileSync(KEPT, 'utf8')); } catch (e) { return {}; } }
-var me = kept();
+var me = kept(), LOG = path.join(STATE, 'hue.log');
+// The last things the bridge complained about, for whoever has to find out why. Never the key.
+var notes = [];
+function note(t) { notes = notes.concat(new Date().toISOString().slice(0, 19) + ' ' + String(t).slice(0, 300)).slice(-30); try { keep(LOG, notes.join('\n') + '\n'); } catch (e) {} }
 // Only an address in a home network: whatever a search brings up, nothing outside of it is ever asked.
 function home(ip) { return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|127\.)\d+(\.\d+)*$/.test(ip) && ip.split('.').length === 4; }
 function fail(why) { var e = new Error(why); e.why = why; return e; }
@@ -51,7 +54,11 @@ function ask(ip, method, where, body, key) {
   });
 }
 function v2(method, what, body) {
-  function go() { return ask(me.ip, method, '/clip/v2/resource/' + what, body, me.key).then(function (r) { return r.data || []; }); }
+  function go() { return ask(me.ip, method, '/clip/v2/resource/' + what, body, me.key).then(function (r) {
+    if ((r.errors || []).length) note(method + ' ' + what.replace(/[0-9a-f-]{36}/, '*') + ': ' + r.errors.map(function (e) { return e.description; }).join('; '));
+    if (method === 'PUT' && (r.errors || []).length && !(r.data || []).length) throw fail('not');
+    return r.data || [];
+  }); }
   if (!me.key) return Promise.reject(fail('unlinked'));
   // It may have another address since: looked for once, by its number.
   return go().catch(function (e) {
@@ -111,30 +118,55 @@ function link() {
   }).then(function (all) {
     var got = all.filter(Boolean)[0];
     if (!got) throw fail('press');
-    me = { ip: got.b.ip, id: got.b.id, model: got.b.model, key: got.key }; near = null;
+    me = { ip: got.b.ip, id: got.b.id, model: got.b.model, key: got.key }; near = slow = null;
     keep(KEPT, JSON.stringify(me)); return look();
   });
 }
 
-/* ---- the rooms, in the bridge's order, each with one switch and one brightness for all its lights ---- */
+/* ---- the rooms, in the bridge's order, each with one switch, one brightness and one color for all its lights ---- */
+// What hardly ever changes is asked for twice a minute only.
+var slow = null, slowAt = 0;
+function rarely() {
+  if (slow && Date.now() - slowAt < 30000) return Promise.resolve(slow);
+  function soft(p) { return p.catch(function () { return []; }); }
+  return Promise.all([v2('GET', 'room'), soft(v2('GET', 'entertainment')), soft(v2('GET', 'zigbee_connectivity'))]).then(function (r) { slowAt = Date.now(); return (slow = r); });
+}
 function look() {
-  return Promise.all([v2('GET', 'room'), v2('GET', 'grouped_light'), v2('GET', 'entertainment_configuration').catch(function () { return []; })]).then(function (r) {
-    var by = {}, sync = r[2].filter(function (e) { return e.status === 'active'; })[0];
-    r[1].forEach(function (g) { by[g.id] = g; });
-    return { linked: true, sync: sync ? sync.id : '', rooms: r[0].map(function (x) {
-      var s = (x.services || []).filter(function (y) { return y.rtype === 'grouped_light'; })[0], g = s && by[s.rid], m = x.metadata || {};
-      return g && { id: g.id, name: String(m.name || ''), kind: String(m.archetype || ''), on: !!(g.on && g.on.on), dim: !!g.dimming, bri: Math.round((g.dimming || {}).brightness || 0) };
-    }).filter(Boolean) };
+  function soft(p) { return p.catch(function () { return []; }); }
+  return rarely().then(function (rare) {
+    return Promise.all([v2('GET', 'grouped_light'), soft(v2('GET', 'light')), soft(v2('GET', 'entertainment_configuration'))]).then(function (r) {
+      var by = {}, owner = {}, busy = {}, lost = {}, sync = r[2].filter(function (e) { return e.status === 'active'; })[0];
+      r[0].forEach(function (g) { by[g.id] = g; });
+      r[1].concat(rare[1]).forEach(function (x) { owner[x.id] = (x.owner || {}).rid; });
+      // The lights Hue Sync has taken over: they listen to nobody else until it stops.
+      if (sync) (sync.light_services || []).concat((sync.channels || []).reduce(function (a, c) { return a.concat((c.members || []).map(function (m) { return m.service || {}; })); }, [])).forEach(function (x) { if (owner[x.rid]) busy[owner[x.rid]] = true; busy[x.rid] = true; });
+      rare[2].forEach(function (z) { if (/issue|disconnected/.test(z.status)) lost[(z.owner || {}).rid] = true; });
+      return { linked: true, sync: sync ? sync.id : '', rooms: rare[0].map(function (x) {
+        var s = (x.services || []).filter(function (y) { return y.rtype === 'grouped_light'; })[0], g = s && by[s.rid], m = x.metadata || {}, has = {};
+        if (!g) return null;
+        (x.children || []).forEach(function (c) { has[c.rid] = true; });
+        var mine = r[1].filter(function (l) { return has[l.id] || has[(l.owner || {}).rid]; });
+        function some(f) { return mine.some(f); }
+        var lit = mine.filter(function (l) { return l.on && l.on.on && (l.color || l.color_temperature); })[0], ct = lit && lit.color_temperature, xy = lit && lit.color && lit.color.xy;
+        return { id: g.id, name: String(m.name || ''), kind: String(m.archetype || ''), on: !!(g.on && g.on.on), dim: !!g.dimming || some(function (l) { return l.dimming; }), bri: Math.round((g.dimming || {}).brightness || 0),
+          color: some(function (l) { return l.color; }), white: some(function (l) { return l.color_temperature; }),
+          ct: ct && ct.mirek && ct.mirek_valid !== false ? ct.mirek : 0, xy: xy && !(ct && ct.mirek && ct.mirek_valid !== false) ? [xy.x, xy.y] : null,
+          sync: some(function (l) { return busy[l.id] || busy[(l.owner || {}).rid]; }), lost: mine.length > 0 && !some(function (l) { return !lost[(l.owner || {}).rid]; }) };
+      }).filter(Boolean) };
+    });
   });
 }
 // Holding a direction sends many values. The bridge takes about one for a room each second without falling behind: one at a
 // time, and then the latest.
 var ways = {}, GAP = 350;
-function set(id, on, bri) {
+function set(id, on, bri, ct, xy) {
   if (!/^[0-9a-f-]{36}$/.test(id)) return Promise.reject(fail('bad'));
   var w = ways[id] || (ways[id] = { busy: false, want: null, tell: [] }), body = { on: { on: !!on } };
   if (on && typeof bri === 'number') body.dimming = { brightness: Math.max(1, Math.min(100, bri)) };
-  w.want = body;
+  if (on && ct >= 100 && ct <= 1000) body.color_temperature = { mirek: Math.round(ct) };
+  else if (on && Array.isArray(xy) && xy.length === 2 && xy.every(function (n) { return n >= 0 && n <= 1; })) body.color = { xy: { x: xy[0], y: xy[1] } };
+  // What still waits is not lost: a color chosen right after a brightness goes out together with it.
+  if (w.want && on) { if (body.color || body.color_temperature) { delete w.want.color; delete w.want.color_temperature; } w.want = Object.assign(w.want, body); } else w.want = body;
   return new Promise(function (ok, no) {
     w.tell.push([ok, no]);
     if (w.busy) return;
@@ -148,9 +180,9 @@ function set(id, on, bri) {
 var DO = {
   look: function () { return me.key ? look() : Promise.resolve({ linked: false }); },
   link: link,
-  set: function (q) { return set(String(q.id), q.on, q.bri); },
+  set: function (q) { return set(String(q.id), q.on, q.bri, q.ct, q.xy); },
   stop: function (q) { return /^[0-9a-f-]{36}$/.test(q.id) ? v2('PUT', 'entertainment_configuration/' + q.id, { action: 'stop' }).then(function () { return {}; }) : Promise.reject(fail('bad')); },
-  forget: function () { me = {}; try { fs.unlinkSync(KEPT); } catch (e) {} return Promise.resolve({ linked: false }); }
+  forget: function () { me = {}; slow = null; try { fs.unlinkSync(KEPT); } catch (e) {} return Promise.resolve({ linked: false }); }
 };
 
 /* ---- the page asks here ---- */
