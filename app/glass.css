@@ -155,6 +155,8 @@
 .glass #full .tint{height:58px;margin:4px 0 0;padding:0 16px 0 20px;border-radius:26px}
 .glass #full .lamp .tile{background:none;color:inherit}
 .glass .dot2{width:34px;height:34px;margin-left:8px}
+.glass .pane{border-radius:26px;background:var(--plate)}
+.glass .pane.focus{background:var(--plate);box-shadow:inset 0 0 0 4px var(--pick)}
 .glass .tint .name{font-size:20px;font-weight:400}
 .glass #full .lamp.dead .name,.glass #full .lamp.dead .tile{opacity:.5}
 .glass #full .lamp+.tint+.gap,.glass #full .tint[hidden]+.gap{margin-top:22px}

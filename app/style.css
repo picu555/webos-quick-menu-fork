@@ -107,6 +107,14 @@ svg{flex:none;display:block}
 .num:empty{display:none}
 .tint .name{font-size:22px}
 .dot2{display:block;width:30px;height:30px;margin-left:5px;border-radius:50%;border:3px solid transparent;background-clip:padding-box!important}
+.dot2.more{background:#f44;background:conic-gradient(#f33,#fd3,#3d5,#3dd,#36f,#d3f,#f33)}
+/* All colors of a room */
+.pane{padding:14px 24px 18px;margin-bottom:8px;font-size:21px}
+.pane .area2{position:relative;height:34px;margin-top:12px;border-radius:17px}
+.field2 .area2{height:300px;border-radius:18px;background:linear-gradient(0deg,#fff,rgba(255,255,255,0)),linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.white2 .area2{background:linear-gradient(90deg,#ff9d3f,#ffd2a0,#fff4e6,#dfeaff,#c4d8ff)}
+.light2 .area2{background:linear-gradient(90deg,#1b1b1d,#fff)}
+.ring{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.55),0 3px 10px rgba(0,0,0,.5)}
 .dot2.on{box-shadow:0 0 0 3px currentColor}
 
 /* The top bar: the time, the network, the full panel */
