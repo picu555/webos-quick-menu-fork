@@ -179,6 +179,7 @@
   };
   function onScreen(r) { return (r.video || []).filter(function (v) { return v.sink === 'MAIN' && v.connected; })[0] || null; }
   function appTitle(id) { return call(APPS + 'getAppInfo', { id: id }).then(function (r) { return (r.appInfo || {}).title || ''; }); }
+  function video() { return call('com.webos.service.videooutput/getStatus').then(onScreen); }
   // What is on screen, and about the TV itself. Each part is optional: a TV may not answer one of them.
   function soft(p) { return p.catch(function () { return {}; }); }
   function about() {
@@ -271,7 +272,7 @@
 
   root.TV = {
     pictures: pictures,
-    net: net, bt: bt, about: about, system: system, appTitle: appTitle, live: live, watch: watch, clock: clock, resetPicture: resetPicture,
+    net: net, bt: bt, about: about, system: system, video: video, appTitle: appTitle, live: live, watch: watch, clock: clock, resetPicture: resetPicture,
     cleanPixels: function (full) { return call('com.webos.service.oledepl/setPixelRefresherMode', { mode: full ? 'start_now' : 'light' }); },
     // older TVs only have power/reboot
     restart: function () { return call('com.webos.service.tvpower/power2/reboot', { reason: 'micomReset' }).catch(function () { return call('com.webos.service.tvpower/power/reboot', { reason: 'micomReset' }); }); },
