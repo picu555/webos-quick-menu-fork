@@ -5,7 +5,9 @@
 
 ## What this fork adds
 
-More looks for the menu, less waiting, and names and logos that fit your devices. The original Black look stays the default, and nothing of the original is taken away. All of it is on the branch [`glass-theme`](https://github.com/picu555/webos-quick-menu-fork/tree/glass-theme).
+More looks for the menu, your Philips Hue lights in it, less waiting, and names and logos that fit your devices. The original Black look stays the default, and nothing of the original is taken away. All of it is on the branch [`glass-theme`](https://github.com/picu555/webos-quick-menu-fork/tree/glass-theme).
+
+**[New looks](#new-looks) · [A look for each input](#a-look-for-each-input) · [New settings](#new-settings) · [Lights](#lights) · [Faster](#faster-in-every-look) · [Names and logos](#names-and-logos) · [Install](#install-the-fork)**
 
 ### New looks
 
@@ -50,6 +52,17 @@ They are in the gear, under *Theme*. Only what does something for the chosen loo
 
 ![Picture settings in Side panel, and the gaming view in Clear](docs/glass/settings-and-gaming.jpg)
 
+### Lights
+
+Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many are on, and one press opens them.
+
+![Lights in the quick menu, and the page with the rooms](docs/glass/lights.jpg)
+
+- **Left and right** make a room darker or brighter, **OK** turns it on or off
+- **Hue Sync:** while it is running there is a row to stop it. Starting it again is up to the Hue Sync app
+- **Set up once:** turn on *Hue lights* in the gear, under *Menu*, open *Lights*, choose *Connect your Hue Bridge* and press the round button on the bridge
+- **Made for** the white square Hue Bridge and the Bridge Pro. The TV talks to the bridge directly at home; only finding it may ask Hue's own list of bridges. The key stays on the TV, readable by root alone. Not on [older TVs](#older-tvs)
+
 ### Faster, in every look
 
 - **When a film starts or ends,** the brightness, the picture mode and the line at the bottom (resolution, Hz, HDR, sound) used to follow almost two seconds later. Now they are right when the menu opens, or within about a quarter of a second the first time (measured on the simulated TV)
@@ -65,9 +78,9 @@ They are in the gear, under *Theme*. Only what does something for the chosen loo
 
 ### Tested
 
-With the project's simulated TV, and on one real TV, an LG C6 with webOS 26. Menu position, Menu color and the look for each input have only been tested with the simulated TV so far.
+With the project's simulated TV, and on one real TV, an LG C6 with webOS 26. Menu position, Menu color, the look for each input and Lights have only been tested with the simulated TV so far, and Lights with a simulated bridge.
 
-### Install
+### Install the fork
 
 **To install it** on a rooted TV with webOS 26, [connect over SSH](#connect-over-ssh) and paste this. Then open the gear, *Theme*, and choose *Glass*.
 
