@@ -1,7 +1,7 @@
 /* The Glass theme: everything about it that is not in glass.css. With the Black theme nothing in here runs.
    menu.js calls it in a few places; it knows nothing about the TV's settings. */
 (function (root) {
-  var html = document.documentElement, on = false, style = 'clear', STYLES = ['clear', 'smoke', 'floating', 'fade', 'light'];
+  var html = document.documentElement, on = false, style = 'clear', STYLES = ['clear', 'smoke', 'floating', 'fade', 'light', 'side'], TONES = ['silver', 'blue', 'red', 'violet'], match = false, tone = '';
   function clamp(x, low, high) { return Math.max(low, Math.min(high, x)); }
 
   /* ---- the colored icons: [color, drawing], or the name of one the menu has already ---- */
@@ -19,7 +19,7 @@
     peakBrightness: [O, 'backlight'], dynamicContrast: [S, 'blackStabilizer'], gamma: [B, 'hdrDynamicToneMapping'], gammaLevel: [B, 'hdrDynamicToneMapping'], motionProOLED: [B, 'tv'], realCinema: [S, FILM], justScan: [B, '<path d="M4 9V5.5A1.5 1.5 0 015.5 4H9M15 4h3.5A1.5 1.5 0 0120 5.5V9M20 15v3.5a1.5 1.5 0 01-1.5 1.5H15M9 20H5.5A1.5 1.5 0 014 18.5V15"/>'],
     sleepTimer: [V, 'sleepTimer'], screenSaverTimer: [V, CLOCK], simplinkEnable: [B, LINK], simplinkAutoPowerOn: [G, POWER], quickStartMode: [O, 'inputOptimization'], autoOff15Min: [R, POWER], standByLight: [O, 'backlight'], pointerSpeed: [T, POINTER], pointerSize: [T, POINTER],
     theme: [R, 'blackStabilizer'], transparency: [B, 'blackStabilizer'], glassStyle: [V, '<rect x="4" y="4" width="11" height="11" rx="2.5"/><rect x="9" y="9" width="11" height="11" rx="2.5" fill="currentColor" fill-opacity=".45"/>'],
-    menuBrightness: [O, 'backlight'], shrink: [V, '<path d="M19.5 4.5L14 10M14 5.5V10h4.5M4.5 19.5L10 14M10 18.5V14H5.5"/>'], brightnessStep: [T, STAIRS], language: [G, GLOBE],
+    matchInput: [R, 'hdmi'], menuBrightness: [O, 'backlight'], shrink: [V, '<path d="M19.5 4.5L14 10M14 5.5V10h4.5M4.5 19.5L10 14M10 18.5V14H5.5"/>'], brightnessStep: [T, STAIRS], language: [G, GLOBE],
     screenOff: [S, POWER], restart: [O, POWER], usage: [V, CLOCK], cleanPixels: [T, 'tv']
   };
   var PAGE = { picture: B, sound: R, network: B, gaming: G, tone: R, motion: T, calibration: P, tv: B, theme: V, menu: S, info: S };
@@ -47,6 +47,11 @@
     }, REST);
   }
 
+  function paint() {
+    TONES.forEach(function (x) { html.classList.toggle('tone-' + x, on && match && x === tone); });
+    html.classList.toggle('tone', on && match && !!tone);
+  }
+
   root.Glass = {
     on: function () { return on; },
     styles: STYLES,
@@ -60,10 +65,14 @@
       STYLES.forEach(function (x) { html.classList.toggle('glass-' + x, on && x === style); });
       var t = clamp(Number(own.transparency) / 100, 0, 1);
       html.classList.toggle('glass', on);
+      match = own.matchInput === 'on'; paint();
       function tint(name, x) { html.style.setProperty(name, String(Math.round(clamp(x, 0, 1) * 100) / 100)); }
       tint('--tint', 1 - t * .75); tint('--tint-dense', 1.3 - t * .75); tint('--tint-thin', 1 - t * 1.4);
-      tint('--tint-tile', 1.02 - t * .6); tint('--tint-light', 1 - t * .5);
+      tint('--tint-tile', 1.02 - t * .6); tint('--tint-light', 1 - t * .5); tint('--tint-side', 1.18 - t * .35);
     },
+    // The color of the input that is on: see tone in config.js. '': the style as it is.
+    match: function (x) { tone = TONES.indexOf(x) < 0 ? '' : x; paint(); return on && match && !!tone; },
+    side: function () { return on && style === 'side'; },   // it has the date as well
     light: function () { return on && style === 'light'; },   // dark writing on white glass
     dress: dress, rest: rest,
     close: function () { rest(null); }

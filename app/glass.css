@@ -7,29 +7,30 @@
 .glass #stage{left:32px;width:780px;transform:translate3d(-860px,0,0);transform-origin:0 0}
 .glass .open #stage{transform:none;animation:glass-in .24s cubic-bezier(.2,.9,.25,1)}
 @keyframes glass-in{from{transform:scale(.72);opacity:.01}}
-.glass .panel{border:0;border-radius:48px;contain:layout style;background:rgba(26,27,34,.55);background:rgba(26,27,34,var(--tint));
+.glass .panel{border:0;border-radius:48px;contain:layout style;background:rgba(26,27,34,.55);background:rgba(var(--ground),var(--tint));
   box-shadow:inset 2px 2px 1px rgba(255,255,255,.42),inset -2px -2px 1px rgba(255,255,255,.22),inset 0 0 0 1.5px rgba(255,255,255,.17),0 18px 50px rgba(0,0,0,.35)}
 .glass #quick{width:520px;height:auto;padding:24px}
 .glass #quick .area{height:auto}
 .glass #quick .view{height:auto;max-height:984px}
 .glass #full{width:780px}
 /* The styles are only drawn over the video, so they are as live as the video itself: nothing is asked of the TV. */
-.glass{--plate:rgba(255,255,255,.1);--pick:#fff;--picked:#17181c;--bar:#fff;--groove:rgba(255,255,255,.24)}
-.glass-smoke .panel{background:linear-gradient(115deg,rgba(18,19,24,var(--tint-dense)) 25%,rgba(18,19,24,var(--tint-thin)))}
+.glass{--ground:26,27,34;--deep:18,19,24;--piece:34,36,45;--now:84,87,99;--plate:rgba(255,255,255,.1);--pick:#fff;--picked:#17181c;--bar:#fff;--full:#fff;--groove:rgba(255,255,255,.24)}
+.glass-smoke .panel{background:linear-gradient(115deg,rgba(var(--deep),var(--tint-dense)) 25%,rgba(var(--deep),var(--tint-thin)))}
 /* Floating: no panel, every piece is a glass of its own */
-.glass-floating{--plate:rgba(34,36,45,var(--tint-tile))}
+.glass-floating{--plate:rgba(var(--piece),var(--tint-tile))}
 .glass-floating .panel{background:none;box-shadow:none}
 .glass-floating .row,.glass-floating .top,.glass-floating .logo,.glass-floating .tab{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.13)}
 .glass-floating .time,.glass-floating .head span:first-of-type,.glass-floating .input .name,.glass-floating .head .where,.glass-floating #help{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.75)}
 .glass-floating .size,.glass-floating .option{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.75)}
 .glass-floating .option.focus{text-shadow:none}
 /* Fade: no edge, the side of the picture gets dark and clears up again */
+.glass-fade{--deep:12,13,17}
 .glass-fade .panel{background:none;box-shadow:none}
 .glass-fade .panel::before{content:'';position:absolute;z-index:-1;left:-32px;top:-24px;width:1200px;height:1080px;pointer-events:none;
-  background:linear-gradient(90deg,rgba(12,13,17,var(--tint-dense)) 30%,rgba(12,13,17,var(--tint)) 48%,rgba(12,13,17,0))}
+  background:linear-gradient(90deg,rgba(var(--deep),var(--tint-dense)) 30%,rgba(var(--deep),var(--tint)) 48%,rgba(var(--deep),0))}
 /* Light: white glass with dark writing. The logos are made for a dark ground, so they keep one */
-.glass-light{--plate:rgba(255,255,255,.42);--pick:#0a63cc;--picked:#fff;--bar:#0a63cc;--groove:rgba(23,24,28,.2)}
-.glass-light .panel{background:rgba(228,230,237,var(--tint-light));box-shadow:inset 2px 2px 1px rgba(255,255,255,.9),inset 0 0 0 1.5px rgba(255,255,255,.55),0 18px 50px rgba(0,0,0,.35)}
+.glass-light{--ground:228,230,237;--plate:rgba(255,255,255,.42);--pick:#0a63cc;--picked:#fff;--bar:#0a63cc;--groove:rgba(23,24,28,.2)}
+.glass-light .panel{background:rgba(var(--ground),var(--tint-light));box-shadow:inset 2px 2px 1px rgba(255,255,255,.9),inset 0 0 0 1.5px rgba(255,255,255,.55),0 18px 50px rgba(0,0,0,.35)}
 
 /* What is selected: a plate of the same shape as all the others, only bright and with its writing turned around; a frame around a logo. */
 .glass .item{outline:0}
@@ -68,7 +69,7 @@
 .glass #quick .big .ctl{position:static}
 .glass #quick .big .step{display:none}
 .glass #quick .big .track{left:0;right:auto;top:0;width:472px;height:76px;border-radius:28px;background:none}
-.glass #quick .big .fill,.glass #quick .big.focus .fill{background:#fff}
+.glass #quick .big .fill,.glass #quick .big.focus .fill{background:var(--full)}
 .glass #quick .big.focus{box-shadow:0 0 0 4px var(--pick),0 6px 18px rgba(0,0,0,.3)}
 
 /* The top bar */
@@ -101,7 +102,7 @@
 .glass .input .name,.glass .compact .input .name{display:block;max-width:115px;font-size:20px;color:var(--fg)}
 .glass .input.current .name{font-weight:650}
 .glass .input.current .logo{background:rgba(255,255,255,.24)}
-.glass-floating .input.current .logo{background:rgba(84,87,99,.86)}
+.glass-floating .input.current .logo{background:rgba(var(--now),.86)}
 .glass-light .input.current .logo{background:rgba(36,38,47,.92)}
 .glass .input.focus .logo{box-shadow:inset 0 0 0 4px var(--pick),0 6px 18px rgba(0,0,0,.3)}
 .glass .dot,.glass .compact .dot{top:12px;right:14px;width:7px;height:7px}
@@ -141,3 +142,56 @@
 .glass .solo{background:transparent!important;box-shadow:none}
 .glass .solo::before{display:none}
 .glass .solo .row.focus{background:var(--pick)}
+
+/* Side panel: solid, along the whole right side, everything on it round */
+.glass-side{--plate:#2a2e37;--pick:#b9d2ff;--picked:#0c2550;--bar:#b9d2ff;--full:#b9d2ff;--groove:#474c59}
+.glass-side #stage{left:auto;right:0;top:0;height:1080px;transform:translate3d(820px,0,0);transform-origin:100% 50%}
+@keyframes glass-side{from{transform:translate3d(110px,0,0);opacity:.01}}
+.glass-side .open #stage{animation-name:glass-side}
+.glass-side .panel{left:auto;right:0;height:100%;border-radius:56px 0 0 56px;background:rgba(var(--ground),var(--tint-side));box-shadow:-20px 0 80px rgba(0,0,0,.4)}
+.glass-side{--ground:25,28,34}
+.glass-side .away{transform:translate3d(1500px,0,0)}
+.glass-side #quick{width:568px;height:100%;padding:52px 48px 44px}
+.glass-side #quick .area,.glass-side #quick .view{height:100%;max-height:none}
+.glass-side #quick .rule.foot{margin-top:auto}
+.glass-side #bar{position:relative;height:100px;margin-bottom:34px;padding:0;align-items:flex-start}
+.glass-side .time{font-size:56px;line-height:60px;letter-spacing:-1px}
+.day{display:none}
+.glass-side .day{display:block;position:absolute;left:3px;top:68px;font-size:22px;line-height:30px;color:var(--dim)}
+.glass-side .day:first-letter{text-transform:uppercase}
+.glass-side .top{width:66px;height:66px;border-radius:33px}
+.glass-side #tip{left:196px;top:130px;width:348px;background:#3a3f4b}
+.glass-side .logo,.glass-side .compact .logo{height:107px;border-radius:54px}
+.glass-side .input.current .logo{background:#454b59}
+.glass-side .dot,.glass-side .compact .dot{top:88px;right:50px}
+.glass-side #quick .big{height:84px;margin:0 0 18px;border-radius:42px}
+.glass-side #quick .big .track{height:84px;border-radius:42px}
+.glass-side .row{border-radius:42px;padding:0 28px 0 16px}
+.glass-side .row .tile{padding:5px;background:none;color:inherit}
+.glass-side #quick .view:not(.game) .row:not(.big){height:80px;margin-bottom:12px}
+.glass-side .view:not(.game) .rule:not(.foot){height:18px}
+.glass-side .option,.glass-side .field{border-radius:31px}
+.glass-side #hero,.glass-side .tight #hero{border-radius:48px}
+.glass-side #full{height:100%}
+.glass-side #rail{padding:52px 0 44px 36px;width:124px}
+.glass-side .tab{border-radius:32px}
+.glass-side .tab.current{background:#454b59}
+.glass-side .body{padding:44px 36px 36px 0}
+.glass-side .tight #bar{margin-bottom:18px}
+
+/* The color of the input that is on, over any of the styles. The icons of the rows leave their own colors for it */
+.glass.tone-silver{--ground:52,55,63;--deep:44,47,54;--piece:62,65,74;--now:118,122,134;--full:#e4e6eb;--bar:#e4e6eb;--pick:#e4e6eb;--picked:#1c1e23}
+.glass.tone-blue{--ground:6,46,122;--deep:4,32,90;--piece:12,58,142;--now:52,108,205;--full:#a9cdff;--bar:#a9cdff;--pick:#a9cdff;--picked:#04214f}
+.glass.tone-red{--ground:112,13,20;--deep:86,8,14;--piece:134,22,30;--now:196,66,74;--full:#ffd0cd;--bar:#ffd0cd;--pick:#ffd0cd;--picked:#560a0f}
+.glass.tone-violet{--ground:62,32,118;--deep:46,22,92;--piece:78,44,142;--now:128,88,204;--full:#d9c8ff;--bar:#d9c8ff;--pick:#d9c8ff;--picked:#2c1060}
+.tone .row .tile,.tone #tip .tile{background:var(--pick);color:var(--picked)}
+.tone .row.focus .tile{background:var(--picked);color:var(--pick)}
+.tone #tip{background:rgb(var(--piece))}
+.tone.glass-side{--plate:rgba(255,255,255,.13);--groove:rgba(255,255,255,.28)}
+.tone.glass-side .row .tile,.tone.glass-side .row.focus .tile{background:none;color:inherit}
+.tone.glass-side .input.current .logo,.tone.glass-side .tab.current{background:rgba(255,255,255,.28)}
+.tone.glass-light{--full:#fff}
+.tone-silver.glass-light{--ground:222,224,230;--pick:#3c414d;--picked:#fff;--bar:#3c414d}
+.tone-blue.glass-light{--ground:190,214,250;--pick:#0a4fae;--picked:#fff;--bar:#0a4fae}
+.tone-red.glass-light{--ground:250,200,200;--pick:#a3121c;--picked:#fff;--bar:#a3121c}
+.tone-violet.glass-light{--ground:216,202,250;--pick:#5a2bb0;--picked:#fff;--bar:#5a2bb0}

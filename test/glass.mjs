@@ -10,9 +10,9 @@ const rows=p=>p.evaluate(()=>[...document.querySelectorAll('#full .view:not([hid
 let p=await start({});
 ok('Black is what everybody has',!(await has(p,'glass')));
 await toPage(p,'theme'); ok('Black has no glass settings',(await rows(p)).join()==='Theme',await rows(p));
-await K(p,'ArrowRight'); ok('switched to Glass at once',await has(p,'glass')&&(await V(p))==='Glass',await V(p)); ok('its settings appear',(await rows(p)).join()==='Theme,Glass style,Transparency',await rows(p));
+await K(p,'ArrowRight'); ok('switched to Glass at once',await has(p,'glass')&&(await V(p))==='Glass',await V(p)); ok('its settings appear',(await rows(p)).join()==='Theme,Glass style,Match my input,Transparency',await rows(p));
 const tint=()=>p.evaluate(()=>Number(document.documentElement.style.getPropertyValue('--tint'))), was=await tint();
-await K(p,'ArrowDown','ArrowDown','ArrowRight'); ok('more transparency, less tint',(await tint())<was,[was,await tint()]);
+await K(p,'ArrowDown','ArrowDown','ArrowDown','ArrowRight'); ok('more transparency, less tint',(await tint())<was,[was,await tint()]);
 await p.evaluate(()=>{Menu.close()}); await p.waitForTimeout(300); await p.evaluate(()=>Menu.open()); await p.waitForTimeout(400); ok('kept for the next time',await has(p,'glass')&&/"theme":"glass"/.test((await files(p)).pop()||''));
 await toPage(p,'theme'); await K(p,'ArrowUp'); for(let i=0;i<4&&(await F(p))!=='Theme';i++)await K(p,'ArrowDown'); await K(p,'ArrowLeft'); ok('and back to Black',!(await has(p,'glass'))&&(await rows(p)).join()==='Theme',await rows(p)); await p.close();
 
@@ -23,7 +23,7 @@ await K(p,'ArrowUp','ArrowLeft'); const tip=()=>p.evaluate(()=>{const t=document
 
 // A style that is gone: Frosted asked the TV for pictures of the video, and that never happens again
 for(const o of [{glassStyle:'frosted'},{blur:'on'}]){ p=await start({theme:'glass',...o},1500); ok('gone, so Clear: '+JSON.stringify(o),await has(p,'glass-clear')&&!(await has(p,'glass-frosted'))); ok('nothing is captured',!(await p.evaluate(()=>DEMO.calls.some(c=>/capture/.test(JSON.stringify(c)))))&&!(await p.evaluate(()=>TV.picture))); await p.close(); }
-for(const s of ['smoke','floating','fade','light']){ p=await start({theme:'glass',glassStyle:s}); ok(s+' is there',await has(p,'glass-'+s)&&(await p.evaluate(()=>getComputedStyle(document.querySelector('#quick')).backgroundColor!==''))); await toPage(p,'picture');
+for(const s of ['smoke','floating','fade','light','side']){ p=await start({theme:'glass',glassStyle:s}); ok(s+' is there',await has(p,'glass-'+s)&&(await p.evaluate(()=>getComputedStyle(document.querySelector('#quick')).backgroundColor!==''))); await toPage(p,'picture');
   // The selected row has the shape and the size of every other one
   const shape=await p.evaluate(()=>[...document.querySelectorAll('#full .view:not([hidden]) .row:not([hidden])')].map(e=>{const c=getComputedStyle(e);return [c.borderRadius,e.offsetWidth,e.offsetHeight].join()})); ok(s+': all rows have one shape, the selected one too',new Set(shape).size===1&&shape.length>5,shape); await p.close(); }
 

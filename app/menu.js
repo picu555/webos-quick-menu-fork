@@ -53,7 +53,7 @@
   /* ---- what is known about the TV: vals and desc by category and key ---- */
   var vals = {}, desc = {}, ctx = { input: '', signal: '', pictureMode: '', app: '' }, inputs = [], cards = {};
   // Settings that are not in the TV's settings service: this menu's own, and the network.
-  var local = { menu: function (k) { saveOwn(); if (k === 'theme') { drawInputs(); drawClock(); } }, net: function (k, v) { Net.write(k, v); } };
+  var local = { menu: function (k) { saveOwn(); if (/^(theme|glassStyle|matchInput)$/.test(k)) { drawInputs(); drawClock(); } }, net: function (k, v) { Net.write(k, v); } };
   // Nothing is changed from a remembered value: every key has to be read since the menu opened, because the
   // input, or another remote, may have changed it. known: key -> the opening it was last read in.
   var known = {}, session = 0;
@@ -118,18 +118,18 @@
   }
 
   /* This menu's own settings go through the same rows as the TV's. */
-  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', theme: 'black', transparency: 60, glassStyle: 'clear', pins: [] };
+  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', theme: 'black', transparency: 60, glassStyle: 'clear', matchInput: 'off', pins: [] };
   Object.assign(own, recollect('quickMenu'));
   vals.menu = own;
   desc.menu = { menuBrightness: { visible: true, active: true, min: 30, max: 100 }, brightnessStep: choice(['1', '2', '5', '10']), language: choice(['auto', 'de', 'en', 'pt']), shrink: choice(['on', 'off']),
-    theme: choice(['black', 'glass']), transparency: { min: 0, max: 100, active: true }, glassStyle: choice(Glass.styles) };
+    theme: choice(['black', 'glass']), transparency: { min: 0, max: 100, active: true }, glassStyle: choice(Glass.styles), matchInput: choice(['on', 'off']) };
   function applyOwn() {
     var k = own.menuBrightness / 100, root = document.documentElement.style;
     function grey(r, g, b) { return 'rgb(' + [r, g, b].map(function (x) { return Math.round(x * k); }).join(',') + ')'; }
     root.setProperty('--fg', grey(236, 231, 223)); root.setProperty('--dim', grey(168, 164, 158)); root.setProperty('--faint', grey(119, 115, 109));
     root.setProperty('--line', grey(74, 71, 68)); root.setProperty('--logo', k);
     Glass.apply(own);
-    desc.menu.transparency.visible = Glass.on(); desc.menu.glassStyle.visible = Glass.on();
+    desc.menu.transparency.visible = Glass.on(); desc.menu.glassStyle.visible = desc.menu.matchInput.visible = Glass.on();
     if (Glass.light()) { root.setProperty('--fg', '#17181c'); root.setProperty('--dim', '#3f414b'); root.setProperty('--faint', '#565963'); }
     else if (Glass.on()) { root.setProperty('--fg', grey(255, 255, 255)); root.setProperty('--dim', grey(226, 226, 230)); root.setProperty('--faint', grey(190, 190, 196)); }
     Labels.use(own.language);
@@ -330,6 +330,7 @@
   wifi.press = function () { opener = wifi; openFull(PAGES.map(function (p) { return p.id; }).indexOf('network')); };
   gear.press = function () { opener = gear; openFull(); };
   var region = {}, clock = null;
+  var dated = null, day = null;
   function drawClock() {
     var key = region.locale + '|' + region.clock + '|' + Glass.on();
     if (!clock || clock.key !== key) {   // making a formatter is slow, using it is not
@@ -339,6 +340,15 @@
       clock.key = key;
     }
     text(bar.firstChild, clock.format(new Date()));
+    if (Glass.side()) {
+      if (!dated || dated.key !== own.language + region.locale) {
+        var long = { weekday: 'long', month: 'long', day: 'numeric' };
+        try { dated = new Intl.DateTimeFormat(own.language === 'auto' ? region.locale || [] : own.language, long); } catch (e) { dated = new Intl.DateTimeFormat([], long); }
+        dated.key = own.language + region.locale;
+      }
+      if (!day) { day = el('day'); bar.appendChild(day); }
+      text(day, dated.format(new Date()));
+    }
   }
   function drawWifi() {
     var n = Net.signal(), key = n.kind + n.bars;
@@ -460,15 +470,19 @@
 
   // The TV throws away unpacked pictures while the menu is hidden, and unpacking them again on every opening is slow:
   // a canvas keeps its pixels. They are also dimmed in there: opacity on an element costs a drawing pass of its own.
-  function drawLogo(box, src, h) {
+  var tinted = false;   // the menu has the color of the input: a blue logo would be lost on blue
+  function drawLogo(box, src, h, mono) {
     var img = new Image(), c = document.createElement('canvas');
+    c.mono = mono;
     c.style.height = h + 'px';
     c.paint = function (alpha) {
-      if (!c.ready || c.alpha === alpha) return;   // the size is known before the picture is: painted then, it stays empty
-      c.alpha = alpha;
+      var white = !!(tinted && c.mono), key = alpha + (white ? 'w' : '');
+      if (!c.ready || c.alpha === key) return;   // the size is known before the picture is: painted then, it stays empty
+      c.alpha = key;
       c.height = h * 2; c.width = Math.round(h * 2 * img.naturalWidth / img.naturalHeight);   // this also clears it
       var g = c.getContext('2d', { willReadFrequently: true });
       g.globalAlpha = alpha; g.drawImage(img, 0, 0, c.width, c.height);
+      if (white) { g.globalAlpha = 1; g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(255,255,255,' + alpha + ')'; g.fillRect(0, 0, c.width, c.height); }
     };
     img.onload = function () { c.ready = true; paintLogos(); };
     img.onerror = function () { if (c.parentNode === box) box.innerHTML = ICON.hdmi; };
@@ -497,8 +511,10 @@
       typed && (cfg.presets[known] || {}).name !== typed && { name: typed, short: '' }, (cfg.inputs || {})[d.id], mine, (mine.name || ((cfg.inputs || {})[d.id] || {}).name) && { short: '' });
   }
   function drawInputs() {
+    var tone = '';
     inputs.forEach(function (d) {
       var c = look(d), e = cards[d.id];
+      if (d.appId === ctx.app) tone = c.tone;
       if (c.hidden) return;
       if (!e) {
         e = cards[d.id] = el('item input', '<div class="logo"></div><div class="name"></div><i class="dot"></i>');
@@ -509,13 +525,14 @@
       if (e.logo !== logo) {
         e.logo = logo;
         e.firstChild.innerHTML = c.logo ? '' : ICON[logo];
-        if (c.logo) drawLogo(e.firstChild, c.logo, c.h || 46);
+        if (c.logo) drawLogo(e.firstChild, c.logo, c.h || 46, c.mono && /^logos\//.test(c.logo));
       }
       e.appId = d.appId;
       text(e.children[1], (Glass.on() && c.short) || c.name || d.label);
       e.classList.toggle('signal', d.signal);
       e.classList.toggle('current', d.appId === ctx.app);
     });
+    tinted = Glass.match(tone);
     paintLogos();
   }
   function inputName() {

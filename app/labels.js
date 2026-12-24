@@ -27,7 +27,7 @@
       screenShift: 'Screen move', logoLuminanceAdjust: 'Dim static logos', screenSaverTimer: 'Screen saver after',
       simplinkEnable: 'HDMI-CEC', simplinkAutoPowerOn: 'Power on together', uhdDeepColor: 'HDMI Deep Color',
       sleepTimer: 'Sleep timer', quickStartMode: 'Quick Start+', autoOff15Min: 'Off without signal', standByLight: 'Standby light', lgLogoDisplay: 'LG logo at start',
-      pointerSpeed: 'Pointer speed', pointerSize: 'Pointer size', theme: 'Theme', transparency: 'Transparency', glassStyle: 'Glass style', menuBrightness: 'Menu brightness', brightnessStep: 'Brightness step', language: 'Language',
+      pointerSpeed: 'Pointer speed', pointerSize: 'Pointer size', theme: 'Theme', transparency: 'Transparency', glassStyle: 'Glass style', matchInput: 'Match my input', menuBrightness: 'Menu brightness', brightnessStep: 'Brightness step', language: 'Language',
       darkAreas: 'Dark areas', light: 'Brightness', delay: 'Input delay', fpsShown: 'FPS counter', tones: 'Tone mapping', lowLatency: 'Low latency'
     },
     help: {
@@ -52,7 +52,7 @@
       bluetooth: 'Speakers and headphones.', btSearch: 'Put the speaker or headphones in pairing mode.', password: 'At least 8 characters.', forget: 'The TV disconnects and forgets the password.',
       fixed: 'The router cannot give the TV another address.', ip: 'Can be changed while the address is kept.', dns: 'AdGuard also blocks ads and trackers.', wolwowlOnOff: 'Lets other devices turn the TV on.',
       cleanPixels: 'Runs with the TV off. Turning it on stops it.', restart: 'Takes about a minute.', shrink: 'Leaves only the row you change, to see the picture.',
-      openLg: 'Updates, accounts and channels.', theme: 'Black is off on an OLED. Glass lets the picture through.', transparency: 'How much of the picture shows through the menu.', glassStyle: 'What the glass looks like. The video stays live behind it.', menuBrightness: 'How bright the white of this menu is.', brightnessStep: 'How far each press moves OLED brightness.'
+      openLg: 'Updates, accounts and channels.', theme: 'Black is off on an OLED. Glass lets the picture through.', transparency: 'How much of the picture shows through the menu.', glassStyle: 'What the glass looks like. The video stays live behind it.', matchInput: 'The menu takes the color of what is on: blue for a PS5.', menuBrightness: 'How bright the white of this menu is.', brightnessStep: 'How far each press moves OLED brightness.'
     },
     // Where the full name does not fit in the quick menu
     short: { colorTemperature: 'Color temp.', wolwowlOnOff: 'Wake from phone', gammaLevel: 'Gamma adjust', filmMakerMode: 'Filmmaker auto', qmsVrr: 'Quick switching', enableQFT: 'Fast frames', freesync: 'FreeSync', simplinkAutoPowerOn: 'Power together' },
@@ -76,7 +76,7 @@
       },
       gamma: { low: '1.9', medium: '2.2', high1: '2.4', high2: 'BT.1886', mediumHavingLevel: '2.2' },
       truMotionMode: { cinemaClear: 'Cinematic', natural: 'Natural', smooth: 'Smooth', clear: 'Clear' },
-      inputOptimization: { auto: 'Standard', on: 'Boost' }, fpsCounter: {}, theme: { black: 'Black', glass: 'Glass' }, glassStyle: { clear: 'Clear', smoke: 'Smoke', floating: 'Floating', fade: 'Fade', light: 'Light' },
+      inputOptimization: { auto: 'Standard', on: 'Boost' }, fpsCounter: {}, theme: { black: 'Black', glass: 'Glass' }, glassStyle: { clear: 'Clear', smoke: 'Smoke', floating: 'Floating', fade: 'Fade', light: 'Light', side: 'Side panel' },
       gameGenre: { Standard: 'Standard', FPS: 'Shooter', RPG: 'Role-playing', RTS: 'Strategy', Sports: 'Sports', USER: 'User' },
       whiteBalanceColorTemperature: { cool: 'Cool', medium: 'Medium', warm1: 'Warm 1', warm2: 'Warm 2', warm3: 'Warm 3' },
       whiteBalanceMethod: { 2: '2 points', 10: '10 points', 20: '20 points', 22: '22 points', 24: '24 points', '10code': '10 points', '22code': '22 points', '24code': '24 points' },
@@ -110,7 +110,7 @@
       blackStabilizer: 'Estabilizar pretos', whiteStabilizer: 'Estabilizar brancos', darkMode: 'Modo sala escura', fpsCounter: 'Contador de FPS',
       screenShift: 'Mover a tela', logoLuminanceAdjust: 'Escurecer logos', screenSaverTimer: 'Proteção de tela em', simplinkAutoPowerOn: 'Ligar junto', sleepTimer: 'Timer',
       autoOff15Min: 'Desligar sem sinal', standByLight: 'Luz de standby', lgLogoDisplay: 'Logo LG ao ligar', pointerSpeed: 'Velocidade do cursor', pointerSize: 'Tamanho do cursor',
-      theme: 'Tema', transparency: 'Transparência', glassStyle: 'Tipo de vidro', menuBrightness: 'Brilho do menu', brightnessStep: 'Passo do brilho', language: 'Idioma',
+      theme: 'Tema', transparency: 'Transparência', glassStyle: 'Tipo de vidro', matchInput: 'Cor da entrada', menuBrightness: 'Brilho do menu', brightnessStep: 'Passo do brilho', language: 'Idioma',
       darkAreas: 'Sombras', light: 'Brilho', delay: 'Latência', fpsShown: 'FPS na tela', tones: 'Tons HDR', lowLatency: 'Baixa latência'
     },
     help: {
@@ -130,7 +130,7 @@
       bluetooth: 'Caixas de som e fones.', btSearch: 'Coloque o aparelho em modo de pareamento.', password: 'Pelo menos 8 caracteres.', forget: 'A TV desconecta e esquece a senha.',
       fixed: 'O roteador não pode trocar o endereço da TV.', ip: 'Dá para mudar com o endereço mantido.', dns: 'O AdGuard também bloqueia anúncios e rastreadores.', wolwowlOnOff: 'Deixa outros aparelhos ligarem a TV.',
       cleanPixels: 'Roda com a TV desligada. Ligar a TV interrompe.', restart: 'Leva cerca de um minuto.', shrink: 'Deixa só a linha que você muda, para ver a imagem.',
-      openLg: 'Atualizações, contas e canais.', theme: 'Preto apaga os pixels. Vidro deixa ver a imagem.', transparency: 'Quanto da imagem aparece através do menu.', glassStyle: 'A aparência do vidro. O vídeo segue ao vivo atrás dele.', menuBrightness: 'O brilho do branco deste menu.', brightnessStep: 'Quanto cada toque muda o brilho OLED.'
+      openLg: 'Atualizações, contas e canais.', theme: 'Preto apaga os pixels. Vidro deixa ver a imagem.', transparency: 'Quanto da imagem aparece através do menu.', glassStyle: 'A aparência do vidro. O vídeo segue ao vivo atrás dele.', matchInput: 'O menu fica da cor do aparelho: azul para um PS5.', menuBrightness: 'O brilho do branco deste menu.', brightnessStep: 'Quanto cada toque muda o brilho OLED.'
     },
     short: { colorTemperature: 'Temp. de cor', screenShift: 'Mover tela', wolwowlOnOff: 'Ligar pelo celular', gammaLevel: 'Ajuste de gama', eyeComfortMode: 'Menos luz azul', energySaving: 'Economia', hdrDynamicToneMapping: 'Tons HDR', color: 'Intensidade', gameColorDepth: 'Intensidade', filmMakerMode: 'Filmmaker auto', autoVolume: 'Volume auto', inputAudioFormat: 'Áudio HDMI', inputOptimization: 'Latência', enableALLM: 'Baixa latência', darkMode: 'Sala escura', fpsCounter: 'FPS na tela', qmsVrr: 'Troca rápida', freesync: 'FreeSync', dynamicContrast: 'Contraste din.', expressionEnhancer: 'Expressão', superResolution: 'Super resol.', noiseReduction: 'Ruído', smoothGradation: 'Degradê', whiteBalanceMethod: 'Bal. de branco', screenSaverTimer: 'Proteção de tela', pointerSpeed: 'Vel. do cursor', pointerSize: 'Tam. do cursor' },
     hold: 'Segure OK para pôr no menu rápido', unhold: 'Segure OK para tirar do menu rápido',
@@ -143,7 +143,7 @@
     by: {
       pictureMode: { personalized: 'Personalizada', vivid: 'Vivo', standard: 'Padrão', normal: 'Padrão', cinemaBright: 'Cinema em Casa', cinemaHome: 'Cinema em Casa', sports: 'Esportes', game: 'Otimizador de Games', photo: 'Foto', expert1: 'ISF Claro', expert2: 'ISF Escuro' },
       soundMode: { personalized: 'Personalizado', aiSoundPlus: 'Som IA Pro+', aiSound: 'Som IA', aiSound_soundbar: 'Som IA', sports: 'Esportes', music: 'Música', game: 'Otimizador de Games', custom: 'Personalizado' },
-      truMotionMode: { cinemaClear: 'Cinemático', smooth: 'Suave', clear: 'Nítido' }, inputOptimization: { auto: 'Padrão', on: 'Turbo' }, theme: { black: 'Preto', glass: 'Vidro' }, glassStyle: { clear: 'Claro', smoke: 'Fumê', floating: 'Flutuante', fade: 'Degradê', light: 'Branco' },
+      truMotionMode: { cinemaClear: 'Cinemático', smooth: 'Suave', clear: 'Nítido' }, inputOptimization: { auto: 'Padrão', on: 'Turbo' }, theme: { black: 'Preto', glass: 'Vidro' }, glassStyle: { clear: 'Claro', smoke: 'Fumê', floating: 'Flutuante', fade: 'Degradê', light: 'Branco', side: 'Painel lateral' },
       gameGenre: { Standard: 'Padrão', FPS: 'Tiro', Sports: 'Esportes', RTS: 'Estratégia', USER: 'Usuário' }, language: { auto: 'Automático' }, dns: { auto: 'Roteador' }, wbPoint: { low: 'Tons escuros', high: 'Tons claros' },
       whiteBalanceColorTemperature: { cool: 'Frio', medium: 'Médio', warm1: 'Quente 1', warm2: 'Quente 2', warm3: 'Quente 3' },
       whiteBalanceMethod: { 2: '2 pontos', 10: '10 pontos', 22: '22 pontos', '10code': '10 pontos', '22code': '22 pontos' },
@@ -177,7 +177,7 @@
       blackStabilizer: 'Schwarzstabilisator', whiteStabilizer: 'Weißstabilisator', darkMode: 'Dunkelraum-Modus', fpsCounter: 'FPS-Zähler',
       screenShift: 'Bildverschiebung', logoLuminanceAdjust: 'Statische Logos abdunkeln', screenSaverTimer: 'Bildschirmschoner nach', simplinkAutoPowerOn: 'Gemeinsam einschalten', sleepTimer: 'Sleep-Timer',
       quickStartMode: 'Schnellstart+', autoOff15Min: 'Ohne Signal ausschalten', standByLight: 'Standby-Licht', lgLogoDisplay: 'LG-Logo beim Start', pointerSpeed: 'Zeigergeschwindigkeit', pointerSize: 'Zeigergröße',
-      theme: 'Design', transparency: 'Transparenz', glassStyle: 'Glasart', menuBrightness: 'Menühelligkeit', brightnessStep: 'Helligkeitsschritte', language: 'Sprache',
+      theme: 'Design', transparency: 'Transparenz', glassStyle: 'Glasart', matchInput: 'Farbe des Eingangs', menuBrightness: 'Menühelligkeit', brightnessStep: 'Helligkeitsschritte', language: 'Sprache',
       darkAreas: 'Schatten', light: 'Helligkeit', delay: 'Input-Lag', fpsShown: 'FPS-Zähler', tones: 'Tone Mapping', lowLatency: 'Low Latency'
     },
     help: {
@@ -197,7 +197,7 @@
       bluetooth: 'Lautsprecher und Kopfhörer.', btSearch: 'Das Gerät muss im Kopplungsmodus sein.', password: 'Mindestens 8 Zeichen.', forget: 'Der TV trennt die Verbindung und löscht das Passwort.',
       fixed: 'Der Router kann dem TV keine andere Adresse geben.', ip: 'Änderbar, solange die feste IP-Adresse aktiv ist.', dns: 'AdGuard blockiert auch Werbung und Tracker.', wolwowlOnOff: 'Andere Geräte können den TV einschalten.',
       cleanPixels: 'Läuft bei ausgeschaltetem TV. Einschalten bricht sie ab.', restart: 'Dauert etwa eine Minute.', shrink: 'Nur die geänderte Zeile bleibt, um das Bild zu sehen.',
-      openLg: 'Updates, Konten und Sender.', theme: 'Schwarz schaltet Pixel aus. Glas lässt das Bild durch.', transparency: 'Wie viel vom Bild durch das Menü scheint.', glassStyle: 'Wie das Glas aussieht. Das Video läuft dahinter weiter.', menuBrightness: 'Wie hell das Weiß in diesem Menü ist.', brightnessStep: 'Wie weit jeder Druck die OLED-Helligkeit ändert.'
+      openLg: 'Updates, Konten und Sender.', theme: 'Schwarz schaltet Pixel aus. Glas lässt das Bild durch.', transparency: 'Wie viel vom Bild durch das Menü scheint.', glassStyle: 'Wie das Glas aussieht. Das Video läuft dahinter weiter.', matchInput: 'Das Menü in der Farbe des Geräts: Blau für eine PS5.', menuBrightness: 'Wie hell das Weiß in diesem Menü ist.', brightnessStep: 'Wie weit jeder Druck die OLED-Helligkeit ändert.'
     },
     short: { colorTemperature: 'Farbtemp.', wolwowlOnOff: 'Per Handy wecken', eyeComfortMode: 'Weniger Blau', filmMakerMode: 'Filmmaker-Auto', dynamicContrast: 'Dyn. Kontrast', expressionEnhancer: 'Ausdruck', gammaLevel: 'Gamma-Anp.', dynamicColor: 'Dyn. Farben', truMotionJudder: 'Ruckeln', truMotionBlur: 'Unschärfe', superResolution: 'Super Res.', noiseReduction: 'Entrauschen', mpegNoiseReduction: 'MPEG-Filter', smoothGradation: 'Farbverläufe', soundOutput: 'Ausgabe', autoVolume: 'Auto-Lautstärke', tvSetupConfiguration: 'Aufstellung', volumeControl: 'Lautst.-Schritte', soundOutputDigital: 'Digital', inputAudioFormat: 'HDMI-Audio', avSync: 'Lippensync', avSyncSpeaker: 'Verzögerung', inputOptimization: 'Input-Lag', enableALLM: 'ALLM', qmsVrr: 'Medienwechsel', enableQFT: 'Schnelle Frames', freesync: 'FreeSync', blackStabilizer: 'Schwarz-Stab.', whiteStabilizer: 'Weiß-Stab.', darkMode: 'Dunkelraum', logoLuminanceAdjust: 'Logos dimmen', screenSaverTimer: 'Schoner nach', simplinkAutoPowerOn: 'Gemeinsam ein', autoOff15Min: 'Aus ohne Signal', lgLogoDisplay: 'LG-Logo', pointerSpeed: 'Zeiger' },
     hold: 'OK halten: zum Schnellmenü hinzufügen', unhold: 'OK halten: aus dem Schnellmenü entfernen',
@@ -210,7 +210,7 @@
     by: {
       pictureMode: { personalized: 'Personalisiert', vivid: 'Lebhaft', eco: 'Sparmodus', cinema: 'Kino', cinemaBright: 'Kino-Home', cinemaHome: 'Kino-Home', sports: 'Sport', game: 'Spiele-Optimierer', photo: 'Foto', expert1: 'ISF Hell', expert2: 'ISF Dunkel' },
       soundMode: { personalized: 'Personalisiert', aiSoundPlus: 'AI-Ton Pro+', aiSound: 'AI-Ton', aiSound_soundbar: 'AI-Ton', movie: 'Kino', news: 'Klare Stimme Pro', newsHigh: 'Klare Stimme Pro+', sports: 'Sport', music: 'Musik', game: 'Spiele-Optimierer', custom: 'Benutzerdefiniert', customEq: 'Eigener EQ' },
-      truMotionMode: { cinemaClear: 'Filmisch', natural: 'Natürlich', smooth: 'Flüssig', clear: 'Klar' }, volumeControl: { low: 'Klein', high: 'Groß' }, theme: { black: 'Schwarz', glass: 'Glas' }, glassStyle: { clear: 'Klar', smoke: 'Rauch', floating: 'Schwebend', fade: 'Verlauf', light: 'Hell' },
+      truMotionMode: { cinemaClear: 'Filmisch', natural: 'Natürlich', smooth: 'Flüssig', clear: 'Klar' }, volumeControl: { low: 'Klein', high: 'Groß' }, theme: { black: 'Schwarz', glass: 'Glas' }, glassStyle: { clear: 'Klar', smoke: 'Rauch', floating: 'Schwebend', fade: 'Verlauf', light: 'Hell', side: 'Seitenleiste' },
       gameGenre: { RPG: 'Rollenspiel', RTS: 'Strategie', Sports: 'Sport', USER: 'Benutzer' }, language: { auto: 'Automatisch' }, wbPoint: { low: 'Dunkle Bereiche', high: 'Helle Bereiche' },
       whiteBalanceColorTemperature: { cool: 'Kühl', medium: 'Mittel' },
       whiteBalanceMethod: { 2: '2 Punkte', 10: '10 Punkte', 20: '20 Punkte', 22: '22 Punkte', 24: '24 Punkte', '10code': '10 Punkte', '22code': '22 Punkte', '24code': '24 Punkte' },
