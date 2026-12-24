@@ -58,8 +58,10 @@ Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many ar
 
 ![Lights in the quick menu, and the page with the rooms](docs/glass/lights.jpg)
 
-- **Left and right** make a room darker or brighter, **OK** turns it on or off
-- **Hue Sync:** while it is running there is a row to stop it. Starting it again is up to the Hue Sync app
+- **Every room has a switch and a brightness:** OK turns it on or off, left and right make it darker or brighter. With the pointer, click the switch or the slider
+- **Colors** are right under each room that is on: four whites and seven colors, as far as its lamps can show them
+- **Hue Sync:** the rooms it is using say so, because they listen to nobody else meanwhile. There is a row to stop it. Starting it again is up to the Hue Sync app
+- **No power:** a room the bridge cannot reach says so, for example when its wall switch is off
 - **Set up once:** turn on *Hue lights* in the gear, under *Menu*, open *Lights*, choose *Connect your Hue Bridge* and press the round button on the bridge
 - **Made for** the white square Hue Bridge and the Bridge Pro. The TV talks to the bridge directly at home; only finding it may ask Hue's own list of bridges. The key stays on the TV, readable by root alone. Not on [older TVs](#older-tvs)
 
@@ -78,7 +80,7 @@ Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many ar
 
 ### Tested
 
-With the project's simulated TV, and on one real TV, an LG C6 with webOS 26. Menu position, Menu color, the look for each input and Lights have only been tested with the simulated TV so far, and Lights with a simulated bridge.
+With the project's simulated TV, and on one real TV, an LG C6 with webOS 26. Menu position, Menu color, the look for each input and Lights have only been tested with the simulated TV so far, and Lights with a simulated bridge. Connecting a white Hue Bridge and reading its rooms works on the real TV.
 
 ### Install the fork
 
