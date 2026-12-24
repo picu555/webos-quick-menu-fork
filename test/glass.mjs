@@ -1,9 +1,9 @@
 // The Glass theme: node test/glass.mjs   (needs playwright; SHOTS=folder saves pictures)
 import {ok, browser, tv, load, files} from './setup.mjs';
-const b=await browser(), start=async(own,ms=400)=>{const p=await tv(b); await p.addInitScript(o=>{if(!localStorage.quickMenu)localStorage.quickMenu=JSON.stringify(Object.assign({language:'en'},o))},own); await load(p,ms); return p};
+const b=await browser(), start=async(own,ms=1000)=>{const p=await tv(b); await p.addInitScript(o=>{if(!localStorage.quickMenu)localStorage.quickMenu=JSON.stringify(Object.assign({language:'en'},o))},own); await load(p,ms); return p};
 const K=async(p,...k)=>{for(const x of k){await p.keyboard.press(x);await p.waitForTimeout(60)}}, has=(p,c)=>p.evaluate(c=>document.documentElement.classList.contains(c),c);
 const F=p=>p.evaluate(()=>document.querySelector('.focus .name')?.textContent), V=p=>p.evaluate(()=>document.querySelector('.focus .ctl')?.textContent.trim());
-const toPage=async(p,id)=>{for(let i=0;i<14&&!(await p.evaluate(()=>document.querySelector('.focus').classList.contains('gear')));i++)await K(p,'ArrowUp'); await K(p,'Enter'); await p.waitForTimeout(250); await K(p,'Escape'); for(let i=0;i<14&&(await p.evaluate(()=>PAGES[document.querySelector('.focus').index].id))!==id;i++)await K(p,'ArrowDown'); await K(p,'ArrowRight')};
+const toPage=async(p,id)=>{for(let i=0;i<14&&!(await p.evaluate(()=>document.querySelector('.focus').classList.contains('gear')));i++)await K(p,'ArrowUp'); await K(p,'Enter'); await p.waitForTimeout(250); if(await p.evaluate(()=>!document.querySelector('.focus').classList.contains('tab')))await K(p,'Escape'); for(let i=0;i<14&&(await p.evaluate(()=>PAGES[document.querySelector('.focus').index].id))!==id;i++)await K(p,'ArrowDown'); await K(p,'ArrowRight')};
 const shot=(p,n)=>process.env.SHOTS&&p.screenshot({path:`${process.env.SHOTS}/glass-${n}.png`,clip:{x:0,y:0,width:900,height:1080}});
 const rows=p=>p.evaluate(()=>[...document.querySelectorAll('#full .view:not([hidden]) .row:not([hidden]) .name')].map(e=>e.textContent));
 

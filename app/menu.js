@@ -53,7 +53,7 @@
   /* ---- what is known about the TV: vals and desc by category and key ---- */
   var vals = {}, desc = {}, ctx = { input: '', signal: '', pictureMode: '', app: '' }, inputs = [], cards = {};
   // Settings that are not in the TV's settings service: this menu's own, and the network.
-  var local = { menu: function (k, v) { if (k === 'panelSide') own.placed = true; if (k === 'lookMode') own.lookFor = v === 'each' && inputNow() || 'all'; if (LOOK.indexOf(k) >= 0) keepLook(); saveOwn(); redress(); if (LOOK.concat('lookMode').indexOf(k) >= 0) { drawInputs(); drawClock(); } }, net: function (k, v) { Net.write(k, v); } };
+  var local = { menu: function (k, v) { if (k === 'panelSide') own.placed = true; if (k === 'lookMode') own.lookFor = v === 'each' && placeNow() || 'all'; if (LOOK.indexOf(k) >= 0) keepLook(); saveOwn(); redress(); if (LOOK.concat('lookMode').indexOf(k) >= 0) { drawInputs(); drawClock(); } }, net: function (k, v) { Net.write(k, v); } };
   // Nothing is changed from a remembered value: every key has to be read since the menu opened, because the
   // input, or another remote, may have changed it. known: key -> the opening it was last read in.
   var known = {}, session = 0;
@@ -130,7 +130,23 @@
   if (own.matchInput === 'on' && own.all.theme === 'glass') own.lookMode = 'match';   // a switch of its own before
   delete own.matchInput;
   own.lookFor = 'all';   // chosen anew whenever the Theme page opens
-  function inputNow() { var d = inputs.filter(function (x) { return x.appId === ctx.app; })[0]; return d ? d.id : ''; }
+  /* What is on, by the name its look is kept under: an input, 'home', or 'app:' and an app. LG's home and Glasshouse's, which
+     takes its place, are one and the same to the TV. Any other home screen is an app. */
+  var HOMES = /^com\.(webos\.app\.(full)?home|tvweb\.home)$/;
+  own.apps = own.apps || {};   // the names of the apps
+  function placeNow() {
+    var d = inputs.filter(function (x) { return x.appId === ctx.app; })[0];
+    return d ? d.id : !ctx.app ? '' : HOMES.test(ctx.app) ? 'home' : 'app:' + ctx.app;
+  }
+  function places() {   // what a look can be chosen for: every input, the home, what is on now, and every app that has one
+    var now = placeNow(), list = inputs.filter(function (d) { return !look(d).hidden; }).map(function (d) { return d.id; }).concat('home');
+    return ['all'].concat(list, Object.keys(own.looks).concat(/^app:/.test(now) ? now : []).filter(function (x, i, a) { return /^app:/.test(x) && a.indexOf(x) === i; }));
+  }
+  function askName(app) {
+    if (!app || HOMES.test(app) || own.apps[app] !== undefined || inputs.some(function (d) { return d.appId === app; })) return;
+    own.apps[app] = '';
+    TV.appTitle(app).then(function (t) { if (t) { own.apps[app] = t; keep('quickMenu', own); if (mode === 'full') updateAll(); } }).catch(function () {});
+  }
   function keepLook() {
     if (own.lookMode === 'each' && own.lookFor !== 'all') { own.looks[own.lookFor] = lookNow(); return; }
     own.all = lookNow();
@@ -142,7 +158,7 @@
     return d ? look(d).tone || '' : '';
   }
   function redress() {
-    var l = own.lookMode === 'each' && own.looks[themesOpen ? own.lookFor : inputNow()] || own.all;
+    var l = own.lookMode === 'each' && own.looks[themesOpen ? own.lookFor : placeNow()] || own.all;
     if (JSON.stringify(l) === JSON.stringify(lookNow()) && color() === colored) return;
     LOOK.forEach(function (k) { if (l[k] === undefined) delete own[k]; else own[k] = l[k]; });
     saveOwn(); drawInputs(); drawClock();
@@ -547,9 +563,8 @@
       typed && (cfg.presets[known] || {}).name !== typed && { name: typed, short: '' }, (cfg.inputs || {})[d.id], mine, (mine.name || ((cfg.inputs || {})[d.id] || {}).name) && { short: '' });
   }
   function drawInputs() {
-    var there = inputs.filter(function (d) { return !look(d).hidden; }).map(function (d) { return d.id; });
-    desc.menu.lookFor = choice(['all'].concat(there)); desc.menu.lookFor.visible = there.length > 0 && own.lookMode === 'each';
-    desc.menu.lookMode = choice(own.all.theme === 'glass' ? ['same', 'match', 'each'] : ['same', 'each']); desc.menu.lookMode.visible = there.length > 0;
+    desc.menu.lookFor = choice(places()); desc.menu.lookFor.visible = own.lookMode === 'each';
+    desc.menu.lookMode = choice(own.all.theme === 'glass' ? ['same', 'match', 'each'] : ['same', 'each']);
     redress();
     inputs.forEach(function (d) {
       var c = look(d), e = cards[d.id];
@@ -579,6 +594,8 @@
     return nameOf('HDMI_' + m[1]);
   }
   function nameOf(id) {
+    if (id === 'home') return Labels.value('lookFor', id);
+    if (/^app:/.test(id)) return own.apps[id.slice(4)] || id.split('.').pop();
     var d = inputs.filter(function (x) { return x.id === id; })[0];
     return look(d || { id: id }).name || (d && d.label) || id.replace('_', ' ');
   }
@@ -600,7 +617,8 @@
   // The Theme page comes up for the input that is on, if that has a look of its own, and the menu wears what is set there.
   function themes() {
     var now = mode === 'full' && PAGES[current].id === 'theme';
-    if (now && !themesOpen) own.lookFor = own.lookMode === 'each' && own.looks[inputNow()] ? inputNow() : 'all';
+    if (now && !themesOpen) own.lookFor = own.lookMode === 'each' && own.looks[placeNow()] ? placeNow() : 'all';
+    if (now) { askName(ctx.app); desc.menu.lookFor.values = places(); }
     themesOpen = now; redress();
   }
   function showPage(i) {
