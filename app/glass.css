@@ -1,5 +1,5 @@
 /* The Glass theme: a see-through panel out of the top left corner. Laid over style.css, which is the Black theme and
-   does not know about this one. glass.js sets .glass, and .blurred while there is a picture to stand behind it. */
+   does not know about this one. glass.js sets .glass, and the style, such as .glass-smoke. */
 .only-glass{display:none}
 .glass .only-glass{display:block}
 
@@ -13,120 +13,131 @@
 .glass #quick .area{height:auto}
 .glass #quick .view{height:auto;max-height:984px}
 .glass #full{width:780px}
-/* The other styles are only drawn, so they are as live as the video itself: nothing has to be asked of the TV. */
+/* The styles are only drawn over the video, so they are as live as the video itself: nothing is asked of the TV. */
+.glass{--plate:rgba(255,255,255,.1);--pick:#fff;--picked:#17181c;--bar:#fff;--groove:rgba(255,255,255,.24)}
 .glass-smoke .panel{background:linear-gradient(115deg,rgba(18,19,24,var(--tint-dense)) 25%,rgba(18,19,24,var(--tint-thin)))}
-.glass-midnight .panel{background:linear-gradient(160deg,rgba(24,44,104,var(--tint)),rgba(38,20,72,var(--tint)))}
-.glass-ribbed .panel{background:repeating-linear-gradient(90deg,rgba(255,255,255,.13),rgba(255,255,255,.02) 8px,rgba(0,0,0,.2) 19px,rgba(255,255,255,.13) 20px),rgba(26,27,34,var(--tint))}
-.behind{display:none}
-.blurred .behind{display:block;position:absolute;left:0;top:0;width:100%;height:100%;border-radius:48px;overflow:hidden;z-index:-1}
-.blurred .panel{background:transparent}
-.behind canvas{position:absolute;left:0;top:0;width:780px;height:1030px;max-width:none}
-.behind canvas:last-child{opacity:0;transition:opacity .5s linear;will-change:opacity}   /* as long as FADE in glass.js */
-.behind.front canvas:last-child{opacity:1}
-.behind::after{content:'';position:absolute;left:0;top:0;width:100%;height:100%;border-radius:48px;background:rgba(26,27,34,var(--tint-blur));
-  box-shadow:inset 2px 2px 1px rgba(255,255,255,.42),inset -2px -2px 1px rgba(255,255,255,.22),inset 0 0 0 1.5px rgba(255,255,255,.17)}   /* the edge again: this lies over the panel's own */
+/* Floating: no panel, every piece is a glass of its own */
+.glass-floating{--plate:rgba(34,36,45,var(--tint-tile))}
+.glass-floating .panel{background:none;box-shadow:none}
+.glass-floating .row,.glass-floating .top,.glass-floating .logo,.glass-floating .tab{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.13)}
+.glass-floating .time,.glass-floating .head span:first-of-type,.glass-floating .input .name,.glass-floating .head .where,.glass-floating #help{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.75)}
+.glass-floating .size,.glass-floating .option{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.75)}
+.glass-floating .option.focus{text-shadow:none}
+/* Fade: no edge, the side of the picture gets dark and clears up again */
+.glass-fade .panel{background:none;box-shadow:none}
+.glass-fade .panel::before{content:'';position:absolute;z-index:-1;left:-32px;top:-24px;width:1200px;height:1080px;pointer-events:none;
+  background:linear-gradient(90deg,rgba(12,13,17,var(--tint-dense)) 30%,rgba(12,13,17,var(--tint)) 48%,rgba(12,13,17,0))}
+/* Light: white glass with dark writing. The logos are made for a dark ground, so they keep one */
+.glass-light{--plate:rgba(255,255,255,.42);--pick:#0a63cc;--picked:#fff;--bar:#0a63cc;--groove:rgba(23,24,28,.2)}
+.glass-light .panel{background:rgba(228,230,237,var(--tint-light));box-shadow:inset 2px 2px 1px rgba(255,255,255,.9),inset 0 0 0 1.5px rgba(255,255,255,.55),0 18px 50px rgba(0,0,0,.35)}
 
-/* What is selected: a white plate with dark writing on it, or a white frame around a logo. */
+/* What is selected: a plate of the same shape as all the others, only bright and with its writing turned around; a frame around a logo. */
 .glass .item{outline:0}
-.glass .row.focus,.glass .option.focus{background:#fff;color:#17181c;border-radius:22px;box-shadow:0 8px 22px rgba(0,0,0,.26)}
-.glass .focus .ctl{color:#17181c}
+.glass .row.focus,.glass .option.focus{background:var(--pick);color:var(--picked);box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.glass .focus .ctl{color:var(--picked)}
+.glass-light .row.focus .tile{background:rgba(255,255,255,.22)}
 .glass .row .name,.glass .time,.glass .head,.glass .fig b{font-family:Manrope,sans-serif;font-weight:650}
 .glass .row .name{font-size:24px}
 
-/* Rows stand on plates */
-.glass .row{height:64px;padding:0 18px 0 12px;font-size:21px;background:rgba(255,255,255,.1);border-radius:0}
-.glass .row.first{border-top-left-radius:28px;border-top-right-radius:28px;padding-top:4px;height:68px}
-.glass .row.last{border-bottom-left-radius:28px;border-bottom-right-radius:28px;padding-bottom:4px;height:68px}
-.glass .row.first.last{height:72px}
-.glass .row.focus,.glass .row.focus.first,.glass .row.focus.last{border-radius:24px}
-.glass .row .tile{width:42px;height:42px;padding:8px;margin-right:14px;border-radius:12px;color:#fff;background:var(--tile)}
+/* Every row is a round plate of its own */
+.glass .row{height:58px;margin-bottom:6px;padding:0 20px 0 9px;font-size:21px;background:var(--plate);border-radius:20px}
+.glass .row .tile{width:40px;height:40px;padding:7px;margin-right:14px;border-radius:12px;color:#fff;background:var(--tile)}
 .glass .row .ctl .icon{width:24px;height:24px}
-.glass #full .row{height:62px}
-.glass #full .row.first,.glass #full .row.last{height:66px}
+.glass #full .row{height:56px}
+.glass .row.gap{margin-top:14px}
 .glass .pinned .name::after{background:currentColor}
-.glass .track{height:10px;border-radius:5px;background:rgba(255,255,255,.24)}
-.glass .fill{background:#fff}
-.glass .focus .track{background:rgba(23,24,28,.18)}
-.glass .focus .fill{background:#17181c}
-.glass .both .track::after{width:10px;height:10px;margin-left:-5px;border-radius:5px;background:#fff}
-.glass .focus.both .track::after{background:#17181c}
-.glass .switch{width:62px;height:36px;border:0;border-radius:18px;background:rgba(255,255,255,.26)}
-.glass .focus .switch{background:rgba(23,24,28,.24)}
+.glass .track{height:10px;border-radius:5px;background:var(--groove)}
+.glass .fill{background:var(--bar)}
+.glass .focus .track{background:rgba(128,130,140,.45)}
+.glass .focus .fill{background:var(--picked)}
+.glass .both .track::after{width:10px;height:10px;margin-left:-5px;border-radius:5px;background:var(--bar)}
+.glass .focus.both .track::after{background:var(--picked)}
+.glass .switch{width:62px;height:36px;border:0;border-radius:18px;background:var(--groove)}
+.glass .focus .switch{background:rgba(128,130,140,.55)}
 .glass .switch.on{background:#259d4b}
 .glass .knob{width:28px;height:28px;margin:4px;background:#fff}
 .glass .on .knob{transform:translate3d(26px,0,0)}
 .glass .flip .value,.glass .flip .step{display:none}
 
 /* The brightness: the whole row is the slider. Its writing turns dark where the white reaches it. */
-.glass #quick .big{position:relative;height:76px;margin-bottom:18px;padding:0 24px 0 20px;border-radius:28px;background:rgba(255,255,255,.12)}
+.glass #quick .big{position:relative;height:76px;margin-bottom:16px;padding:0 24px 0 20px;border-radius:28px;background:var(--plate)}
 .glass #quick .big .tile{position:relative;z-index:1;width:36px;height:36px;padding:0;margin-right:16px;background:none;color:#17181c}
 .glass #quick .big .name,.glass #quick .big .num{position:relative;z-index:1;color:transparent;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.glass #quick .big .name{background-image:linear-gradient(90deg,#17181c,#17181c calc(var(--part)*472px - 72px),#fff calc(var(--part)*472px - 71px))}
-.glass #quick .big .num{width:50px;font-size:24px;font-weight:650;background-image:linear-gradient(90deg,#17181c,#17181c calc(var(--part)*472px - 398px),#fff calc(var(--part)*472px - 397px))}
+.glass #quick .big .name{background-image:linear-gradient(90deg,#17181c,#17181c calc(var(--part)*472px - 72px),var(--fg) calc(var(--part)*472px - 71px))}
+.glass #quick .big .num{width:50px;font-size:24px;font-weight:650;background-image:linear-gradient(90deg,#17181c,#17181c calc(var(--part)*472px - 398px),var(--fg) calc(var(--part)*472px - 397px))}
 .glass #quick .big .ctl{position:static}
 .glass #quick .big .step{display:none}
 .glass #quick .big .track{left:0;right:auto;top:0;width:472px;height:76px;border-radius:28px;background:none}
-.glass #quick .big.focus{box-shadow:0 0 0 4px #fff,0 8px 22px rgba(0,0,0,.26);background:rgba(255,255,255,.12)}
-.glass #quick .big.focus .fill{background:#fff}
+.glass #quick .big .fill,.glass #quick .big.focus .fill{background:#fff}
+.glass #quick .big.focus{box-shadow:0 0 0 4px var(--pick),0 6px 18px rgba(0,0,0,.3)}
 
 /* The top bar */
 .glass #bar{height:54px;margin:0 0 18px;padding:0 0 0 10px}
 .glass .time{font-size:31px}
-.glass .top{width:54px;height:54px;margin-left:12px;border-radius:27px;background:rgba(255,255,255,.12)}
+.glass .top{width:54px;height:54px;margin-left:12px;border-radius:27px;background:var(--plate)}
 .glass .top svg{width:28px;height:28px}
-.glass .top.focus{background:#fff;color:#17181c}
+.glass .top.focus{background:var(--pick);color:var(--picked)}
 #tip{display:none}
 .glass #tip{display:flex;align-items:center;position:absolute;left:210px;top:92px;width:340px;padding:15px 20px 15px 15px;border-radius:30px;background:#33353f;pointer-events:none;
-  box-shadow:inset 2px 2px 1px rgba(255,255,255,.4),inset 0 0 0 1.5px rgba(255,255,255,.18),0 18px 46px rgba(0,0,0,.5);z-index:2;
-  transform-origin:55% 0;transform:translate3d(0,-8px,0) scale(.86);opacity:0;transition:transform .2s cubic-bezier(.2,1.2,.35,1),opacity .14s linear}
+  box-shadow:inset 2px 2px 1px rgba(255,255,255,.4),inset 0 0 0 1.5px rgba(255,255,255,.18),0 18px 46px rgba(0,0,0,.5);z-index:2;color:#fff;
+  transform-origin:55% 0;transform:translate3d(0,-8px,0) scale(.86);opacity:0;transition:transform .16s cubic-bezier(.2,1.2,.35,1),opacity .1s linear}
 .glass #tip.shown{transform:none;opacity:1}
 #tip .tile{flex:none;width:50px;height:50px;padding:10px;margin-right:14px;border-radius:14px;color:#fff;background:#0a70e0}
 #tip .tile svg{width:30px;height:30px}
 #tip div{min-width:0}
 #tip b,#tip i{display:block;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tip b{font-size:23px;font-weight:650}
-#tip i{font-size:19px;color:var(--dim)}
+#tip i{font-size:19px;color:#e2e2e6}
 
 /* The inputs: always in one line, with their names */
 .glass #inputs{margin:0;justify-content:flex-start}
 .glass .input,.glass .compact .input{width:107px;height:auto;margin:0 14px 0 0;justify-content:flex-start}
 .glass .input:nth-child(4n){margin-right:0}
 .glass .input:nth-child(n+5){margin-top:12px}
-.glass .logo,.glass .compact .logo{width:107px;height:92px;margin-bottom:8px;border-radius:28px;background:rgba(255,255,255,.1)}
+.glass .logo,.glass .compact .logo{width:107px;height:92px;margin-bottom:8px;border-radius:28px;background:var(--plate)}
+.glass-light .logo,.glass-light .compact .logo{background:rgba(36,38,47,.72);color:#fff}
+.glass-light .dot{background:#fff}
 .glass .logo canvas,.glass .compact .logo canvas{max-width:70px;max-height:45px}
 .glass .input .name,.glass .compact .input .name{display:block;max-width:115px;font-size:20px;color:var(--fg)}
 .glass .input.current .name{font-weight:650}
 .glass .input.current .logo{background:rgba(255,255,255,.24)}
-.glass .input.focus .logo{background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 4px #fff,0 8px 22px rgba(0,0,0,.28)}
+.glass-floating .input.current .logo{background:rgba(84,87,99,.86)}
+.glass-light .input.current .logo{background:rgba(36,38,47,.92)}
+.glass .input.focus .logo{box-shadow:inset 0 0 0 4px var(--pick),0 6px 18px rgba(0,0,0,.3)}
 .glass .dot,.glass .compact .dot{top:12px;right:14px;width:7px;height:7px}
 
 /* While playing */
-.glass #hero,.glass .tight #hero{height:96px;margin:0;align-items:center;border-radius:28px;background:rgba(255,255,255,.1)}
+.glass #hero,.glass .tight #hero{height:96px;margin:0;align-items:center;border-radius:28px;background:var(--plate)}
 .glass .fig{display:flex;align-items:baseline;justify-content:center}
 .glass .fig b{font-size:56px;line-height:60px}
 .glass .fig i{margin-left:10px;font-size:21px}
 .glass .hz b{color:var(--fg)}
-.glass .rule{height:18px}
+.glass .rule{height:14px}
 .glass .rule.foot{height:0}
 .glass #line{height:34px;margin:18px 0 0}
-.glass .tight .row{height:56px}
-.glass .tight .rule{height:12px}
+.glass .tight .row{height:52px;margin-bottom:5px}
+.glass .tight .rule{height:9px}
 .glass .tight #bar{margin-bottom:12px}
 .glass .tight #line{margin-top:12px}
 .glass .tag{border:0;background:rgba(255,255,255,.14);color:var(--fg)}
+.glass-floating .tag{background:var(--plate)}
+.glass-light .tag{background:rgba(255,255,255,.5)}
 
 /* The full panel */
 .glass #rail{width:112px;padding:24px 0 24px 24px}
 .glass .tab{width:64px;height:64px;margin-bottom:12px;border-radius:20px;color:var(--fg)}
 .glass .tab.current{background:rgba(255,255,255,.2)}
-.glass .tab.focus{background:#fff;color:#17181c}
+.glass-floating .tab{background:var(--plate)}
+.glass-floating .tab.current{background:rgba(110,113,126,.9)}
+.glass-light .tab.current{background:rgba(255,255,255,.7)}
+.glass .tab.focus{background:var(--pick);color:var(--picked)}
 .glass .body{padding:18px 24px 18px 0}
 .glass .head{padding:0 10px;font-size:34px}
 .glass .head .where{font-weight:400}
 .glass #help{padding:10px 10px 0}
-.glass .option{border-radius:22px;color:var(--fg)}
-.glass .field{background:rgba(255,255,255,.14);border-radius:22px}
-.glass .field.focus{box-shadow:0 0 0 3px #fff}
-.glass .solo,.blurred .solo{background:transparent!important;box-shadow:none}
-.glass .solo .behind{display:none}
-.glass .solo .row.focus{background:#fff}
+.glass .option{height:62px;margin-bottom:6px;border-radius:20px;background:var(--plate);color:var(--fg)}
+.glass .field{background:var(--plate);border-radius:20px}
+.glass .field.focus{box-shadow:0 0 0 3px var(--pick)}
+.glass .solo{background:transparent!important;box-shadow:none}
+.glass .solo::before{display:none}
+.glass .solo .row.focus{background:var(--pick)}

@@ -122,7 +122,7 @@
   Object.assign(own, recollect('quickMenu'));
   vals.menu = own;
   desc.menu = { menuBrightness: { visible: true, active: true, min: 30, max: 100 }, brightnessStep: choice(['1', '2', '5', '10']), language: choice(['auto', 'de', 'en', 'pt']), shrink: choice(['on', 'off']),
-    theme: choice(['black', 'glass']), transparency: { min: 0, max: 100, active: true }, glassStyle: choice(Glass.styles()) };
+    theme: choice(['black', 'glass']), transparency: { min: 0, max: 100, active: true }, glassStyle: choice(Glass.styles) };
   function applyOwn() {
     var k = own.menuBrightness / 100, root = document.documentElement.style;
     function grey(r, g, b) { return 'rgb(' + [r, g, b].map(function (x) { return Math.round(x * k); }).join(',') + ')'; }
@@ -130,7 +130,8 @@
     root.setProperty('--line', grey(74, 71, 68)); root.setProperty('--logo', k);
     Glass.apply(own);
     desc.menu.transparency.visible = Glass.on(); desc.menu.glassStyle.visible = Glass.on();
-    if (Glass.on()) { root.setProperty('--fg', grey(255, 255, 255)); root.setProperty('--dim', grey(226, 226, 230)); root.setProperty('--faint', grey(190, 190, 196)); }
+    if (Glass.light()) { root.setProperty('--fg', '#17181c'); root.setProperty('--dim', '#3f414b'); root.setProperty('--faint', '#565963'); }
+    else if (Glass.on()) { root.setProperty('--fg', grey(255, 255, 255)); root.setProperty('--dim', grey(226, 226, 230)); root.setProperty('--faint', grey(190, 190, 196)); }
     Labels.use(own.language);
   }
   function saveOwn() { keep('quickMenu', own); applyOwn(); }
@@ -432,7 +433,6 @@
     var game = gaming(), read = !!(game && vrr() && !blind), extra = pinRows.filter(function (r) { return !r.el.hidden; }).length;
     var compact = read || (game && extra > 0), view = [game, read, compact, blind].join();
     // Another view while the menu is open comes up softly instead of jumping. Only opacity moves: one layer, no redrawing.
-    Glass.game(game);
     if (view !== drawn && drawn && ready) main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
     drawn = view;
     main.classList.toggle('game', game);
@@ -529,7 +529,6 @@
     current = i;
     pages[i].rows.forEach(function (r) { r.update(); });
     pages[i].view.hidden = false; tabs[i].classList.add('current');
-    Glass.group(pages[i].view.querySelector('.scroll'));
     drawHead();
     // Read again once the page is settled on, not for every page passed on the way.
     clearTimeout(pageTimer);
@@ -556,7 +555,6 @@
     if (page >= 0) { pages[current].view.hidden = true; tabs[current].classList.remove('current'); current = page; }
     full.hidden = false;
     $('#quick').classList.add('away'); full.classList.remove('away');
-    Glass.panel();
     mode = 'full'; zone = 'page';
     showPage(current);
     setFocus(tabs[current]); zone = 'rail';
@@ -739,7 +737,6 @@
   function updateAll() {
     visibleRows().forEach(function (r) { r.update(); });   // the others are drawn when they come on screen
     if (mode === 'full') drawHead(); else drawView();
-    Glass.group(mode === 'full' ? pages[current].view.querySelector('.scroll') : main);
     drawList(); keepFocus(); drawHelp();
   }
 
@@ -1126,7 +1123,6 @@
       if (!still(mine)) return;
       document.body.classList.add('open');
       settled(function () {
-        if (still(mine)) Glass.open();
         if (direct && still(mine)) readFull();
         refresh(mine).then(function () { if (still(mine) && mode === 'quick' && !list && !moved) setFocus(start()); });
       });

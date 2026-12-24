@@ -1,8 +1,7 @@
 /* The Glass theme: everything about it that is not in glass.css. With the Black theme nothing in here runs.
    menu.js calls it in a few places; it knows nothing about the TV's settings. */
 (function (root) {
-  var html = document.documentElement, on = false, style = 'clear', STYLES = ['clear', 'smoke', 'midnight', 'ribbed', 'frosted'];
-  function each(list, f) { [].forEach.call(list, f); }
+  var html = document.documentElement, on = false, style = 'clear', STYLES = ['clear', 'smoke', 'floating', 'fade', 'light'];
   function clamp(x, low, high) { return Math.max(low, Math.min(high, x)); }
 
   /* ---- the colored icons: [color, drawing], or the name of one the menu has already ---- */
@@ -33,84 +32,8 @@
     if (svg) row.el.insertAdjacentHTML('afterbegin', svg.replace('class="icon"', 'class="icon tile only-glass"'));
   }
 
-  // Neighbouring rows stand on one plate: the first and the last visible one get its round corners.
-  function group(box) {
-    if (!on || !box) return;
-    var last = null;
-    function end() { if (last) last.classList.add('last'); last = null; }
-    each(box.children, function (e) {
-      if (e.hidden) return;
-      var row = e.classList.contains('row') && !(e.classList.contains('big') && box.id === 'main');   // the slider in the quick menu stands alone
-      if (!row || e.classList.contains('gap')) end();
-      if (!row) return;
-      e.classList.toggle('first', !last); e.classList.remove('last');
-      last = e;
-    });
-    end();
-  }
-
-  /* ---- the picture behind the frosted glass ----
-     A page on the TV cannot blur the video under it. So for the Frosted style, while the menu is open, the TV is asked for a
-     small picture of the video, and that is drawn blurred. It gives four or five a second and each is late: too few to
-     follow the video. So the blur is strong enough to leave only colors, and each picture fades into the next one for
-     exactly as long as the next one takes: the colors drift, and nothing jumps. There is only ever one picture, it is
-     deleted at once, and without one (the home, a TV that refuses) the glass is see-through like the Clear style. */
-  var W = 78, H = 103, FADE = 500, RETRY = 80, GIVE_UP = 12, LATER = 3000, backs = [], timer = 0, failed = 0, playing = false, active = false, drawnAt = 0;
-  var ground = document.createElement('canvas'), wide = document.createElement('canvas'); ground.width = W; ground.height = H; wide.width = 192; wide.height = 108;
-  function build() {
-    if (backs.length) return;
-    each(document.querySelectorAll('.panel'), function (p) {
-      var d = document.createElement('div'); d.className = 'behind'; d.innerHTML = '<canvas></canvas><canvas></canvas>'; d.panel = p; d.turn = 1;
-      each(d.children, function (c) { c.width = W; c.height = H; });
-      p.insertBefore(d, p.firstChild); backs.push(d);
-    });
-  }
-  function draw(img) {
-    var g = wide.getContext('2d', { willReadFrequently: true });
-    g.filter = 'blur(7px) saturate(1.5)';
-    g.drawImage(img, -18, -10, 192 + 36, 108 + 20);   // a little larger: the blur fades out at the edges
-    g.filter = 'none';
-    // Only the part under the panel: its corner is at 32, 24 of 1920 x 1080, and a pixel here is ten there.
-    var d = g.getImageData(3, 2, W, H), p = d.data;
-    // White text has to stay readable: what is bright is held back, what is dark stays as it is.
-    for (var i = 0; i < p.length; i += 4) {
-      var l = .2126 * p[i] + .7152 * p[i + 1] + .0722 * p[i + 2];
-      if (l > 92) { var k = (92 + (l - 92) * .25) / l; p[i] *= k; p[i + 1] *= k; p[i + 2] *= k; }
-    }
-    ground.getContext('2d').putImageData(d, 0, 0);
-    paint(); drawnAt = Date.now();
-  }
-  // The front one fades in over the back one, and out again when that has the newer picture.
-  function paint() {
-    backs.forEach(function (b) {
-      if (b.panel.hidden) return;
-      b.turn = 1 - b.turn;
-      b.children[b.turn].getContext('2d').drawImage(ground, 0, 0); b.classList.toggle('front', b.turn === 1);
-    });
-    html.classList.add('blurred');
-  }
-  function clear() { html.classList.remove('blurred'); }
-  function wanted() { return on && style === 'frosted' && active && !playing && !!root.TV.picture; }
-  function next(ms) { clearTimeout(timer); timer = setTimeout(look, ms); }
-  var asking = false;
-  function look() {
-    if (!wanted() || asking) return;
-    asking = true;
-    root.TV.picture().then(function (src) {
-      return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = src; });
-    }).then(function (img) {
-      failed = 0;
-      setTimeout(function () { asking = false; if (wanted()) { draw(img); next(0); } }, Math.max(0, drawnAt + FADE - Date.now()));
-    }, function () {
-      asking = false;   // the TV refuses now and then, often the first time: asked again at once, it answers
-      if (++failed >= GIVE_UP) clear();
-      next(failed >= GIVE_UP ? LATER : RETRY * Math.min(failed, 4));
-    });
-  }
-  function run() { if (wanted()) { build(); next(0); } else { clearTimeout(timer); clear(); } }
-
-  /* ---- the name of the network, after resting on its icon ---- */
-  var REST = 2000, tip = null, tipTimer = 0;
+  /* ---- the name of the network, as soon as its icon is selected ---- */
+  var REST = 150, tip = null, tipTimer = 0;
   function rest(at, what) {
     clearTimeout(tipTimer);
     if (tip) tip.classList.remove('shown');
@@ -126,25 +49,23 @@
 
   root.Glass = {
     on: function () { return on; },
-    styles: function () { return STYLES.filter(function (x) { return x !== 'frosted' || root.TV.picture; }); },
-    // From the menu's own settings. Clear glass over a sharp picture is hard to read, so it stays darker than frosted glass.
+    styles: STYLES,
+    /* From the menu's own settings. There is no blurred style on purpose: a page on the TV cannot blur the video under it, and
+       asking the TV for pictures of the video instead was followed by a crash of an LG C6 (power on reason "cpuAbnormal"). */
     apply: function (own) {
       on = own.theme === 'glass';
-      if (own.blur) { if (own.blur === 'on') own.glassStyle = 'frosted'; delete own.blur; }   // what it was called at first
+      if (STYLES.indexOf(own.glassStyle) < 0) own.glassStyle = 'clear';   // one that is gone
+      delete own.blur;
       style = own.glassStyle;
       STYLES.forEach(function (x) { html.classList.toggle('glass-' + x, on && x === style); });
       var t = clamp(Number(own.transparency) / 100, 0, 1);
       html.classList.toggle('glass', on);
       function tint(name, x) { html.style.setProperty(name, String(Math.round(clamp(x, 0, 1) * 100) / 100)); }
       tint('--tint', 1 - t * .75); tint('--tint-dense', 1.3 - t * .75); tint('--tint-thin', 1 - t * 1.4);
-      tint('--tint-blur', 1 - t * .9);
-      run();
+      tint('--tint-tile', 1.02 - t * .6); tint('--tint-light', 1 - t * .5);
     },
-    dress: dress, group: group, rest: rest,
-    game: function (is) { if (is !== playing) { playing = is; run(); } },   // nothing extra to do for the TV while playing
-    open: function () { active = true; failed = 0; drawnAt = 0; run(); },
-    panel: function () { if (html.classList.contains('blurred')) paint(); },   // the other panel came up: it needs the picture as well
-    // The last colors stay: the next opening starts with them, and drifts to the new ones from there.
-    close: function () { active = false; clearTimeout(timer); rest(null); }
+    light: function () { return on && style === 'light'; },   // dark writing on white glass
+    dress: dress, rest: rest,
+    close: function () { rest(null); }
   };
 })(window);

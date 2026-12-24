@@ -52,15 +52,6 @@
     r = JSON.parse(JSON.stringify(r));
     return new Promise(function (ok, no) { setTimeout(function () { if (fail) no(new Error('refused')); else ok(r); }, 15); });
   };
-  // A picture to stand behind the glass: demo.scene, or some colors that move.
-  root.demoPicture = function () {
-    demo.pictures = (demo.pictures || 0) + 1;
-    if (demo.noPicture) return Promise.reject(new Error('no picture'));
-    if (demo.scene) return Promise.resolve(demo.scene);
-    var c = document.createElement('canvas'), g; c.width = 320; c.height = 180; g = c.getContext('2d');
-    ['#e8b070', '#7a4a68', '#23405e', '#3f8f6b'].forEach(function (x, i) { g.fillStyle = x; g.fillRect((i * 80 + demo.pictures * 8) % 320, 0, 81, 180); });
-    return Promise.resolve(c.toDataURL('image/jpeg'));
-  };
   root.demoListen = function (uri, p, each) {
     demo.calls.push([uri, p]);
     var method = uri.split('/').pop(), timer = 0;
