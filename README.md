@@ -1,5 +1,50 @@
 # webOS Quick Menu
 
+> [!NOTE]
+> **This is a fork** of [Luciano-Gert/webos-quick-menu](https://github.com/Luciano-Gert/webos-quick-menu), which made the menu. It is his version 1.3.0 with his layout and themes, plus the two things below. Everything below the line is his own page, and its install links install the original.
+
+## What this fork adds
+
+### Lights
+
+Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many are on, and one press opens them. It works in every theme.
+
+![The page with the rooms, and all colors for one of them](docs/fork/lights.jpg)
+
+- **One card for each room:** its switch, its brightness and its colors together. OK turns it on or off, left and right make it darker or brighter. With the pointer, click the switch, the slider or a color
+- **Every color:** the last dot opens a field with all of them, a bar for the whites and one for the brightness. The light follows while you move. Lamps that can only be dimmed get no colors
+- **Hue Sync:** if its app is on the TV, or something is syncing, a card says whether it is on. One press stops it, and its lights go off. When it is off, one press opens the Hue Sync app, because that app is the only one that can start it or change its settings. Without Hue Sync there is no such card
+- **No power:** a room the bridge cannot reach says so, for example when its wall switch is off. The menu asks every few seconds, but the bridge itself can take longer to notice. OK on such a room tries it again
+- **Set up once:** turn on *Hue lights* in the gear, under *This menu*, open *Lights*, choose *Connect your Hue Bridge* and press the round button on the bridge. *Disconnect the Hue Bridge* is a button at the bottom of the page, and asks first
+- **Made for** the white square Hue Bridge and the Bridge Pro, on webOS 26. The TV talks to the bridge directly at home; only finding it may ask Hue's own list of bridges. The key stays on the TV, readable by root alone
+
+### The picture info follows a film at once
+
+When a film starts or ends, the picture mode and the line at the bottom (resolution, Hz, HDR, sound) came almost two seconds late. Now they are right when the menu opens, or within 0.3 seconds the first time. Measured on the simulated TV.
+
+### Tested
+
+With the project's simulated TV, and Lights with a simulated bridge. The same Lights page, in this fork's earlier version, runs on a real LG C6 with a white Hue Bridge.
+
+### The earlier version
+
+This fork used to have a Glass theme with a layout of its own, with the styles Floating and Side panel. It is still there, on the branch [`glass-theme`](https://github.com/picu555/webos-quick-menu-fork/tree/glass-theme), but new things come here.
+
+### Install the fork
+
+On a rooted TV with webOS 26, [connect over SSH](#connect-over-ssh) and paste this:
+
+```sh
+cd /tmp && curl -L https://github.com/picu555/webos-quick-menu-fork/archive/refs/heads/main.tar.gz | tar xz
+cd webos-quick-menu-fork-main && sh install.sh
+```
+
+`sh install.sh` alone installs only the menu. If you use the other parts as well, name them as described [below](#webos-26-with-ssh).
+
+Made with help from Claude, an AI assistant. The scene behind the menu is a photo from [Unsplash](https://unsplash.com/license).
+
+---
+
 A fast replacement for the quick menu and the settings of rooted LG TVs, in pure black or in glass. It opens with the **Settings button** of your remote, exactly where LG's menu used to.
 
 **Known to work on the LG C6, C5 and C2** with webOS 26 (the TV shows it as 11.x), **and on the LG G5** with webOS 25 **and the LG B9** with webOS 4.10, in a [version for webOS 25 and below](#older-tvs). [Will it work on my TV?](#will-it-work-on-my-tv) shows what each one gets. Pictures and times here are from webOS 26, unless they say otherwise.
