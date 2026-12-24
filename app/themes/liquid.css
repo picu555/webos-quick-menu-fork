@@ -26,3 +26,13 @@
 .theme-liquid .field{background:rgba(0,0,0,.34)}
 .theme-liquid #tip{background:rgb(13,15,21);border-color:rgba(255,255,255,.4)}
 .theme-liquid #help.warn p:first-child{display:inline-block;max-width:100%;margin:0 -12px;padding:0 14px 0 12px;border-radius:14px;background:rgba(12,13,17,.78)}   /* red is hard to read on a bright picture */
+
+/* The lights: thin lines around the cards, they lie on one piece already */
+.theme-liquid .room{border-radius:28px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2)}
+.theme-liquid .room .focus .dot2.on{box-shadow:0 0 0 3px #fff,0 0 0 6px #111318}
+.theme-liquid .room .focus .pill{border-color:#111318;background:#111318;color:#fff}
+.theme-liquid #full .act-hueForget{border:2px solid rgba(255,255,255,.4)}
+.theme-liquid .shade.focus.item:not(.input):not(.field){--fg:inherit;background:none;color:inherit;box-shadow:inset 0 0 0 3px #fff}
+.theme-liquid #full .duo .item.focus{background-color:rgba(250,250,252,var(--logo))}
+.theme-liquid .lit #full .duo .item.focus{background:none}
+.theme-liquid .lit .shade.focus.item:not(.input):not(.field){color:#111318;box-shadow:none}

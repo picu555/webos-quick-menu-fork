@@ -100,6 +100,7 @@ case "$1" in
     echo "version: $(cat $ROOT/VERSION)"; echo "parts: $(tr '\n' ' ' < $ROOT/state/parts)"; echo "menu: $(sh $ROOT/quick-menu.sh status)"; tail -n 5 $LOG ;;
   remove)
     [ -d $ROOT ] || { echo "not installed"; exit 0; }
+    node $ROOT/tools/hue.js quit 2>/dev/null; rm -f $ROOT/state/hue.json   # the key to the Hue Bridge goes too
     glasshouse off; sh $ROOT/tweaks/splash.sh off; sh $ROOT/tweaks/banner.sh off; echo "menu: $(sh $ROOT/quick-menu.sh off)"
     rm -f $HOOK $ROOT/state/parts
     echo "Removed. $ROOT is no longer used, it still has your logos. Restart the TV before deleting it." ;;

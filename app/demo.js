@@ -25,6 +25,7 @@
       fail = demo.refuse;
       if (!fail) Object.keys(p.settings).forEach(function (k) { c[k].v = p.settings[k]; });
     } else if (method === 'getForegroundAppInfo') r.appId = demo.fg;
+    else if (method === 'getAppInfo') { if (/huesync/.test(p.id) && !demo.hue.app) fail = true; else r.appInfo = { title: /huesync/.test(p.id) ? 'Philips Hue Sync' : '' }; }
     else if (method === 'launch') { if (/hdmi/.test(p.id)) demo.fg = p.id; }
     else if (method === 'getAllInputStatus') r.devices = [1, 2, 3, 4].map(function (n) {
       return { id: 'HDMI_' + n, port: n, appId: 'com.webos.app.hdmi' + n, label: (demo.names || ['Apple TV', 'PlayStation 5', 'Mac', 'Nintendo Switch'])[n - 1], hdmiSignalExist: n < 3 };
@@ -57,6 +58,20 @@
     else if (method === 'getConfiguration') r.root = demo.root !== false;
     r = JSON.parse(JSON.stringify(r));
     return new Promise(function (ok, no) { setTimeout(function () { if (fail) no(new Error('refused')); else ok(r); }, 15); });
+  };
+  // A Hue Bridge with four rooms: demo.hue.pressed is its button, demo.hue.dead takes its power away, demo.hue.app puts the Hue Sync app on the TV
+  demo.hue = { linked: false, pressed: false, dead: false, calls: [], sync: '', rooms: [['Living room', 'living_room', true, 100], ['Bedroom', 'bedroom', true, 70], ['Kitchen', 'kitchen', false, 0], ['Hallway', 'hallway', false, 0]].map(function (r, i) { return { id: 'g' + i, name: r[0], kind: r[1], on: r[2], bri: r[3], dim: true, color: i !== 3, white: true, ct: i ? 366 : 0, xy: i ? null : [.155, .08], sync: i === 2, lost: false }; }) };
+  root.demoHue = function (o) {
+    var h = demo.hue, r = {}, x = h.rooms.filter(function (y) { return y.id === o.id; })[0];
+    h.calls.push(JSON.parse(JSON.stringify(o)));
+    if (h.dead) r = { error: 'gone' };
+    else if (o.do === 'link' && !h.pressed) r = { error: 'press' };
+    else if (o.do === 'link' || (o.do === 'look' && h.linked)) { h.linked = true; r = { linked: true, sync: h.sync, rooms: h.rooms }; }
+    else if (o.do === 'look') r = { linked: false };
+    else if (o.do === 'set') { if (h.sync && x.sync) r = {}; else if (x.stubborn) r = { error: 'not' }; else { x.on = o.on; if (o.bri) x.bri = o.bri; if (o.ct) { x.ct = o.ct; x.xy = null; } if (o.xy) { x.xy = o.xy; x.ct = 0; } } }
+    else if (o.do === 'stop') { h.sync = ''; h.rooms.forEach(function (y) { if (y.sync) y.on = false; }); }
+    else if (o.do === 'forget') h.linked = h.pressed = false;
+    return new Promise(function (ok) { r = JSON.parse(JSON.stringify(r)); setTimeout(function () { ok(r); }, 40); });
   };
   root.demoListen = function (uri, p, each) {
     demo.calls.push([uri, p]);
