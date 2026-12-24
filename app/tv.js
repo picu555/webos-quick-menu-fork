@@ -248,7 +248,7 @@
   }
 
   root.TV = {
-    net: net, bt: bt, about: about, video: video, appTitle: appTitle, hue: hue, canHue: !Via, live: live, watch: watch, clock: clock, resetPicture: resetPicture,
+    net: net, bt: bt, about: about, video: video, appTitle: appTitle, syncApp: 'com.lighting.huesync', hue: hue, canHue: !Via, live: live, watch: watch, clock: clock, resetPicture: resetPicture,
     cleanPixels: function (full) { return call('com.webos.service.oledepl/setPixelRefresherMode', { mode: full ? 'start_now' : 'light' }); },
     // older TVs only have power/reboot
     restart: function () { return call('com.webos.service.tvpower/power2/reboot', { reason: 'micomReset' }).catch(function () { return call('com.webos.service.tvpower/power/reboot', { reason: 'micomReset' }); }); },

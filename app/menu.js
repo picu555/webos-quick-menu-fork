@@ -8,6 +8,8 @@
   }
   var SCREEN = '<rect x="3" y="4.5" width="18" height="12.5" rx="2.5"/><path d="M9 20.5h6';
   var ICON = {
+    sync: icon('<circle cx="12" cy="12" r="2.200"/><path d="M12 4.500a7.500 7.500 0 017.300 9M17 17.600A7.500 7.500 0 015 14.700M4.700 10.500A7.500 7.500 0 018.500 5.400"/>'),
+    unlink: icon('<path d="M10 14a4 4 0 005.700 0l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1M4 4l16 16"/>'),
     lights: icon('<path d="M9.2 17.5h5.6M10.2 20.5h3.6M9.2 17.5c0-1.7-.5-2.500-1.300-3.200a5.900 5.900 0 118.200 0c-.8.7-1.300 1.500-1.300 3.200"/>'),
     backlight: icon('<circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1"/>'),
     picture: icon('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 16.5l4.7-4.4 3.6 3.3 3.4-3 5.3 4.6"/><circle cx="15.5" cy="9" r="1.2"/>'),
@@ -188,7 +190,6 @@
   var ACTS = {
     lights: { show: function () { return Hue && Hue.short(); }, press: function (s, row) { opener = row.el; openFull(PAGES.map(function (p) { return p.id; }).indexOf('lights')); } },
     hueState: { title: function () { return Hue ? Hue.trouble() : ''; }, show: function () { return Hue && Hue.trouble() ? '' : null; }, press: function (s, row) { Hue.mend(row); } },
-    hueSync: { show: function () { return Hue && Hue.syncing() ? plain(Labels.name('stop')) : null; }, press: function () { Hue.stop(); } },
     hueForget: { show: function () { return Hue && Hue.linked() ? '' : null; }, press: function (s, row) { sure(row, 'hueForget', 'hueForgetNow', function () { closeList(); Hue.forget(); }); } },
     lookReset: { show: function () { return own.lookMode === 'each' && own.lookFor !== 'all' && own.looks[own.lookFor] ? '' : null; }, press: function () { delete own.looks[own.lookFor]; saveOwn(); redress(); updateAll(); } },
     copyAll: { show: function () { return ''; }, press: function (s, row) {
@@ -622,10 +623,10 @@
     var q = row.el.querySelector.bind(row.el), pic = q('.icon'), track = q('.track');
     function x() { return Hue && Hue.room(i); }
     row.label = function () { return (x() || {}).name || ''; };
-    row.help = function () { var r = x() || {}; return Labels.help(r.busy ? 'lampSync' : r.lost ? 'lampLost' : !r.on ? 'lampOff' : r.dim ? 'lamp' : 'lampSwitch'); };
+    row.help = function () { var r = x() || {}; return Labels.help(r.busy ? 'lampSync' : r.lost ? 'lampLost' : !r.on ? 'lampOff' : !r.dim ? 'lampSwitch' : r.tints.length ? 'lampTint' : 'lamp'); };
     row.update = function () {
       var r = x();
-      row.el.hidden = !r;
+      row.el.hidden = row.el.parentNode.hidden = !r;
       if (!r) return;
       var free = !r.busy && !r.lost, up = free && r.on && r.dim;
       text(q('.name'), r.name); text(q('.note'), r.busy ? Labels.name('hueSyncing') : r.lost ? Labels.name('lampLost') : ''); text(q('.num'), up ? r.bri + '%' : '');
@@ -638,11 +639,26 @@
     row.nudge = function (by) { var r = x(); Hue.change(i, { bri: Math.max(1, Math.min(100, by > 0 && r.bri < 5 ? 5 : r.bri + by * 5)) }); };
     row.press = function () {
       var r = x();
-      if (r.busy) return ask(row, Labels.name('hueSync'), Labels.help('lampSync'), Labels.name('hueStopNow'), function () { closeList(); Hue.stop(); });
+      if (r.busy) return ask(row, Labels.name('hueSyncing'), Labels.help('lampSync'), Labels.name('hueStopNow'), function () { closeList(); Hue.stop(); });
       if (!r.lost) Hue.change(i, { on: !r.on });
     };
     // With the pointer: on the slider it is the brightness, anywhere else the switch.
     row.point = function (e) { var at = row.steps() ? inside(track, e) : -1; if (at >= 0) Hue.change(i, { bri: Math.max(1, Math.round(at * 100)) }); else row.press(); };
+    return row;
+  }
+  /* Hue Sync: whether it runs, and one button. Stopping it is up to the bridge; starting it is up to its app, which takes orders
+     from nobody else. Without that app, and with nothing syncing, there is no such card. */
+  function makeSync() {
+    var row = lampRow('lamp sync', ICON.sync.replace('class="icon"', 'class="icon tile"') + '<span class="name"></span><div class="ctl"><span class="note"></span><span class="pill"></span></div>', -1), q = row.el.querySelector.bind(row.el);
+    row.label = function () { return Labels.name('hueSyncing'); };
+    row.help = function () { return Labels.help(Hue && Hue.syncing() ? 'syncOn' : 'syncOff'); };
+    row.update = function () {
+      var on = !!Hue && Hue.syncing();
+      row.el.hidden = row.el.parentNode.hidden = !(Hue && (on || Hue.hasApp()));
+      text(q('.name'), row.label()); text(q('.note'), Labels.value('sync', on ? 'on' : 'off')); text(q('.pill'), Labels.name(on ? 'stop' : 'hueOpen'));
+    };
+    row.steps = function () { return false; };
+    row.press = function () { if (Hue.syncing()) Hue.stop(); else leaveTo(TV.syncApp); };
     return row;
   }
   /* Every color there is, for one room: a field with all colors, pale ones further down, then the whites, then the brightness.
@@ -686,13 +702,13 @@
     var row = lampRow('tint', '<span class="name"></span><div class="dots"></div>', i), dots = row.el.lastChild, shown = '';
     function x() { return Hue && Hue.room(i); }
     row.label = function () { return Labels.name('tint'); };
-    row.help = function () { return Labels.help('tint'); };
+    row.help = function () { return row.el.firstChild.textContent + '. ' + Labels.help('tint'); };
     row.update = function () {
       var r = x(), list = r && r.on && !r.busy && !r.lost ? r.tints : [], key = list.map(function (t) { return t.id; }).join();
-      row.el.hidden = !list.length;
+      row.el.hidden = !list.length; row.el.parentNode.classList.toggle('duo', !!list.length);
       if (!list.length) return;
       text(row.el.firstChild, r.tint ? Labels.value('tint', r.tint) : Labels.name(r.ct || r.xy ? 'tintOwn' : 'tint'));
-      if (key !== shown) { shown = key; dots.innerHTML = list.map(function (t) { return '<i class="dot2" style="background:' + t.show + '"></i>'; }).join('') + '<i class="dot2 more"></i>'; }
+      if (key !== shown) { shown = key; dots.classList.toggle('few', list.length < 9); dots.innerHTML = list.map(function (t) { return '<i class="dot2" style="background:' + t.show + '"></i>'; }).join('') + '<i class="dot2 more"></i>'; }
       [].forEach.call(dots.children, function (d, n) { d.classList.toggle('on', list[n] ? list[n].id === r.tint : !r.tint && !!(r.ct || r.xy)); });
     };
     row.steps = function () { return true; };
@@ -712,7 +728,14 @@
     rail.appendChild(tab); tabs.push(tab);
     var v = el('view', '<div class="head"><span></span><span class="where"></span></div><div class="clip"><div class="scroll"></div></div>');
     v.hidden = true;
-    var rows = p.rows.map(function (s) { var r = s.lamp !== undefined ? makeLamp(s.lamp) : s.tint !== undefined ? makeTint(s.tint) : makeRow(s, '', p.id); v.querySelector('.scroll').appendChild(r.el); return r; });
+    v.classList.add('on-' + p.id);
+    var scroll = v.querySelector('.scroll'), card;
+    var rows = p.rows.map(function (s) {
+      var r = s.sync ? makeSync() : s.lamp !== undefined ? makeLamp(s.lamp) : s.tint !== undefined ? makeTint(s.tint) : makeRow(s, s.act === 'hueForget' ? 'unlink' : '', p.id);
+      if (s.sync || s.lamp !== undefined) { card = el('room'); card.hidden = true; scroll.appendChild(card); }   // a room and its colors are one card
+      (s.sync || s.lamp !== undefined || s.tint !== undefined ? card : scroll).appendChild(r.el);
+      return r;
+    });
     fullArea.appendChild(v);
     pages.push({ def: p, view: v, rows: rows, at: null });
   });
@@ -825,7 +848,7 @@
   }
   function setFocus(e) {
     if (!e || e === focus) return;
-    if (focus) { focus.classList.remove('focus'); if (focus.input) focus.input.blur(); }
+    if (focus) { focus.classList.remove('focus'); if (focus.parentNode) focus.parentNode.classList.remove('here'); if (focus.input) focus.input.blur(); }
     grow();
     focus = e;
     if (e.input) e.input.focus();   // brings up the TV's keyboard
@@ -834,6 +857,7 @@
     Glass.rest(e === wifi && opened ? wifi : null, Net.who);
     if (e.parentNode === bar && opened) { full.hidden = false; readAll(); }   // so the full panel is ready the moment it opens
     var s = e.parentNode;
+    if (s.classList.contains('room')) { s.classList.add('here'); e = s; s = s.parentNode; }   // the whole card comes into view
     if (s.classList.contains('scroll')) {
       var h = s.parentNode.clientHeight, y = s.y || 0, top = e.offsetTop - (e.offsetParent === s ? 0 : s.offsetTop), bottom = top + e.offsetHeight;
       if (top < y) y = top; else if (bottom > y + h) y = bottom - h;
@@ -1286,6 +1310,7 @@
       clearTimeout(timer);
       if (!on() || reading) return Promise.resolve();
       reading = true;
+      TV.appTitle(TV.syncApp).then(function (t) { return !!t; }, function () { return false; }).then(function (is) { if (seen.syncApp !== is) { seen.syncApp = is; updateAll(); } });
       return TV.hue({ do: 'look' }).then(take, failed).then(function () { reading = false; if (onPage()) timer = setTimeout(function () { if (onPage()) read(); }, 2500); });
     }
     function change(i, c) {
@@ -1299,7 +1324,7 @@
       TV.hue(q).then(function () { touched[r.id] = Date.now(); if (c.on && !c.bri && !c.tint) setTimeout(read, 2600); }, function (e) { touched[r.id] = 0; if (e.why === 'refused') failed(e); else read(); });   // it did not do it: show what is true
     }
     return {
-      read: read, change: change, linked: function () { return on() && now.linked; }, syncing: function () { return on() && now.linked && !!now.sync; },
+      read: read, change: change, linked: function () { return on() && now.linked; }, syncing: function () { return on() && now.linked && !!now.sync; }, hasApp: function () { return on() && now.linked && !!seen.syncApp; },
       room: function (i) {
         var r = on() && now.linked && now.rooms[i];
         return r ? { name: r.name, icon: ROOMS[kindOf(r.kind || '')], on: r.on, dim: r.dim, bri: r.bri, busy: !!(now.sync && r.sync), lost: r.lost, color: r.color, white: r.white, ct: r.ct, xy: r.xy, tints: tints(r), tint: nearest(r) } : null;

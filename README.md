@@ -58,11 +58,11 @@ Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many ar
 
 ![The page with the rooms, and all colors for one of them](docs/glass/lights.jpg)
 
-- **Every room has a switch and a brightness:** OK turns it on or off, left and right make it darker or brighter. With the pointer, click the switch or the slider
-- **Colors** are right under each room that is on, and the last dot opens all of them: a field with every color, a bar for the whites and one for the brightness. The light follows while you move. Lamps that can only be dimmed get no colors
-- **Hue Sync:** the rooms it is using say so, because they listen to nobody else meanwhile. There is a row to stop it. Starting it again is up to the Hue Sync app
+- **One card for each room:** its switch, its brightness and its colors together. OK turns it on or off, left and right make it darker or brighter. With the pointer, click the switch, the slider or a color
+- **Every color:** the last dot opens a field with all of them, a bar for the whites and one for the brightness. The light follows while you move. Lamps that can only be dimmed get no colors
+- **Hue Sync:** if its app is on the TV, or something is syncing, a card says whether it is on. One press stops it. When it is off, one press opens the Hue Sync app, because that app is the only one that can start it or change its settings. The rooms it is using say so. Without Hue Sync there is no such card
 - **No power:** a room the bridge cannot reach says so, for example when its wall switch is off
-- **Set up once:** turn on *Hue lights* in the gear, under *Menu*, open *Lights*, choose *Connect your Hue Bridge* and press the round button on the bridge
+- **Set up once:** turn on *Hue lights* in the gear, under *Menu*, open *Lights*, choose *Connect your Hue Bridge* and press the round button on the bridge. *Disconnect the Hue Bridge* is a button at the bottom of the page, and asks first
 - **Made for** the white square Hue Bridge and the Bridge Pro. The TV talks to the bridge directly at home; only finding it may ask Hue's own list of bridges. The key stays on the TV, readable by root alone. Not on [older TVs](#older-tvs)
 
 ### Faster, in every look
@@ -80,7 +80,7 @@ Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many ar
 
 ### Tested
 
-With the project's simulated TV, and on one real TV, an LG C6 with webOS 26. Menu position, Menu color, the look for each input and Lights have only been tested with the simulated TV so far, and Lights with a simulated bridge. Connecting a white Hue Bridge and reading its rooms works on the real TV.
+With the project's simulated TV, and on one real TV, an LG C6 with webOS 26. Menu position, Menu color, the look for each input and Lights have only been tested with the simulated TV so far, and Lights with a simulated bridge. Connecting a white Hue Bridge, reading its rooms and stopping Hue Sync work on the real TV.
 
 ### Install the fork
 

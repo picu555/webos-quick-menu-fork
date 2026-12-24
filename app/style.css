@@ -96,18 +96,39 @@ svg{flex:none;display:block}
 #quick .ctl .value{max-width:200px}
 .slim .track,.slim.flip .value{display:none}
 
-/* A room of the Hue Bridge, with its colors in the row under it */
+/* The lights: one card for each room, with its switch, its brightness and its colors, and one for Hue Sync */
+.on-lights .scroll{display:flex;flex-direction:column;min-height:100%}
+.room{position:relative;flex:none;margin-bottom:12px;padding:4px;border-radius:20px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.room.here{box-shadow:inset 0 0 0 3px var(--fg)}
+#full .room .item{outline:0}
+#full .duo .item.focus{background:var(--soft)}
 .lamp{position:relative}
-#full .lamp.up{height:88px;padding-bottom:26px}
-#full .lamp .track{position:absolute;left:24px;right:24px;bottom:16px;width:auto;height:8px;border-radius:4px}
+#full .lamp{height:64px;padding:0 20px 0 18px}
+#full .lamp .icon{margin-right:16px}
+#full .lamp.up{height:92px;padding-bottom:28px}
+#full .lamp .track{position:absolute;left:20px;right:20px;bottom:14px;width:auto;height:10px;border-radius:5px}
 .lamp .num{width:70px}
 .lamp .note{white-space:nowrap}
 .lamp .switch{margin-left:16px}
-.dots{display:flex;flex:none}
+.pill{margin-left:18px;padding:0 20px;font-size:20px;line-height:40px;border-radius:21px;border:1.5px solid var(--dim);color:var(--fg);white-space:nowrap}
+.here .pill{border-color:var(--fg);background:var(--fg);color:#000}
 .num:empty{display:none}
-.tint .name{font-size:22px}
-.dot2{display:block;width:30px;height:30px;margin-left:5px;border-radius:50%;border:3px solid transparent;background-clip:padding-box!important}
+#full .tint{height:54px;padding:0 18px}
+.tint .name{display:none}
+.dots{flex:1;display:flex;justify-content:space-between}
+.dots.few{justify-content:flex-start}
+.few .dot2{margin-right:22px}
+.dot2{display:block;width:34px;height:34px;border-radius:50%;background-clip:padding-box!important}
 .dot2.more{background:#f44;background:conic-gradient(#f33,#fd3,#3d5,#3dd,#36f,#d3f,#f33)}
+.dot2.on{box-shadow:0 0 0 3px var(--gap),0 0 0 6px var(--fg)}
+:root{--soft:rgba(255,255,255,.14);--gap:#17181c}
+/* The last thing on the page, and the last thing one wants to press by accident: a button at the very bottom */
+#full .act-hueForget{margin:auto 0 0;justify-content:center;border:2px solid var(--dim);border-radius:28px;height:56px}
+.act-hueForget .name{flex:none}
+.act-hueForget .ctl{display:none}
+#full .act-hueForget.focus{outline:0;border-color:var(--fg);background:var(--fg);color:#000}
+.lamp .switch.on{color:var(--fg)}
+#full .act-hueForget .icon{width:26px;height:26px;margin:0 12px 0 0;padding:0;background:none;color:inherit}
 /* All colors of a room */
 .pane{padding:14px 24px 18px;margin-bottom:8px;font-size:21px}
 .pane .area2{position:relative;height:34px;margin-top:12px;border-radius:17px}
