@@ -661,6 +661,7 @@
   function lampRow(cls, html, i) {
     var row = { spec: { lamp: i }, el: el('item row ' + cls, html) };
     row.el.row = row; row.el.hidden = true;
+    row.point = function () { row.press(); };   // a click anywhere on it
     row.usable = function () { return !row.el.hidden; };
     return row;
   }
@@ -1548,9 +1549,9 @@
     function appear() {
       if (!still(mine)) return;
       document.body.classList.add('open');
-      // The one thing asked while the panel still moves: a film may have changed the picture without a word from the TV.
-      requestAnimationFrame(function () { TV.video().then(function (v) { if (still(mine) && v && plainly()) { takeVideo(v); quickLine(); } }).catch(function () {}); });
       settled(function () {
+        // The first thing asked, once the panel stands still: a film may have changed the picture without a word from the TV.
+        if (still(mine)) TV.video().then(function (v) { if (still(mine) && v && plainly()) { takeVideo(v); quickLine(); } }).catch(function () {});
         if (still(mine)) Themes.settled();
         if (direct && still(mine)) readFull();
         refresh(mine).then(function () { if (still(mine) && mode === 'quick' && !list && !moved) setFocus(start()); });

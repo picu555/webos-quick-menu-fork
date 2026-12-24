@@ -19,14 +19,15 @@ svg{flex:none;display:block}
 /* It comes in from almost in place, never from outside: the TV does not wait until what is off-screen is painted, and the
    panel would fill up block by block. On screen from its first frame, it is shown only once all of it is ready. */
 .open #stage{transform:translate3d(0,0,0);transition:none;animation:in .12s cubic-bezier(.2,.8,.2,1)}
-@keyframes in{from{transform:translate3d(-48px,0,0);opacity:.01}}
+/* No fading: a TV can stall on the second picture, and half a menu would stand there. This way it is whole from the first one */
+@keyframes in{from{transform:translate3d(-48px,0,0)}}
 .panel{position:absolute;left:0;top:0;height:100%;border-radius:28px;background:#000;border:1px solid var(--line);contain:layout size style;will-change:transform}   /* nothing reaches the corners, so nothing is clipped to them: that is slow */
 /* Laid out and ready, only not shown: switching between the two only moves layers. */
 .away{transform:translate3d(-1500px,0,0)}
 /* On the right side of the screen it is the same, the other way around */
 .at-right #stage{left:auto;right:24px;transform:translate3d(736px,0,0)}
 .at-right .open #stage{transform:translate3d(0,0,0);animation-name:in-right}
-@keyframes in-right{from{transform:translate3d(48px,0,0);opacity:.01}}
+@keyframes in-right{from{transform:translate3d(48px,0,0)}}
 .at-right .panel{left:auto;right:0}
 .at-right .away{transform:translate3d(1500px,0,0)}
 #quick{width:472px;padding:23px}
