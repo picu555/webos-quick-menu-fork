@@ -120,8 +120,8 @@ svg{flex:none;display:block}
 .few .dot2{margin-right:22px}
 .dot2{display:block;width:34px;height:34px;border-radius:50%;background-clip:padding-box!important}
 .dot2.more{background:#f44;background:conic-gradient(#f33,#fd3,#3d5,#3dd,#36f,#d3f,#f33)}
-.dot2.on{box-shadow:0 0 0 3px var(--gap),0 0 0 6px var(--fg)}
-:root{--soft:rgba(255,255,255,.14);--gap:#17181c;--pillText:#000}
+.dot2.on{box-shadow:0 0 0 3px var(--moat),0 0 0 6px var(--fg)}
+:root{--soft:rgba(255,255,255,.14);--moat:#17181c;--pillText:#000}
 /* The last thing on the page, and the last thing one wants to press by accident: a button at the very bottom */
 #full .act-hueForget{margin:auto 0 0;justify-content:center;border:2px solid var(--dim);border-radius:28px;height:56px}
 .act-hueForget .name{flex:none}
