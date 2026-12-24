@@ -19,7 +19,7 @@ One take on the real TV, at real speed. It was only retouched to hide personal d
 - **Everything on one page.** Inputs, brightness, picture mode, sound and sleep timer: change them right there, without going through submenus.
 - **You see everything.** Resolution, refresh rate, HDR format, Dolby, VRR and low latency are always at the bottom of the menu, on webOS 26.
 - **Better design.** One consistent look, made to be read from the couch.
-- **Black, made for OLED.** The background is real black: those pixels are off.
+- **Black, made for OLED.** The background is real black: those pixels are off. Or see-through, with the [Glass theme](#themes).
 
 ### I already have Glasshouse. Why would I need this?
 
@@ -49,6 +49,13 @@ One click away, at the gear: picture, sound, network, gaming, tone and color, mo
 
 - **Picture settings belong to the input you are watching.** Its name and format are at the top right. *Calibration > Copy to all inputs* gives the others the same ones.
 - **A greyed out setting** does not apply right now, for example tone mapping without HDR.
+
+### Themes
+
+On the full panel's *Theme* page. **Black** is the default. **Glass** is a see-through panel out of the top left corner, with colored icons, and the name of your network when you rest on the Wi-Fi icon for two seconds.
+
+- **Transparency:** from solid gray to almost clear.
+- **Blur:** like frosted glass, on webOS 26. A page on the TV cannot blur the video itself, so while the menu is open the TV takes a small picture of it a few times a second. There is only ever one, in memory, and it is deleted at once. Not while playing, and where the TV gives no picture the glass is simply see-through.
 
 ### Network, without leaving the picture
 

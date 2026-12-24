@@ -30,6 +30,7 @@
     inputOptimization: icon('<path d="M13 3L5.5 13.5H11L10 21l8-11h-5.5z"/>'),
     fpsCounter: icon('<path d="M4.5 17a8.5 8.5 0 1115 0"/><path d="M12 14l4-5"/>'),
     info: icon('<circle cx="12" cy="12" r="8.5"/><path d="M12 11.3V16M12 8.2h.01"/>'),
+    theme: icon('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 8h7.500M12 12h8.500M12 16h7.500"/>'),
     lock: icon('<rect x="6" y="11" width="12" height="8.5" rx="2"/><path d="M8.5 11V8.5a3.5 3.5 0 017 0V11"/>')
   };
   ICON.gameGenre = ICON.gaming;
@@ -52,7 +53,7 @@
   /* ---- what is known about the TV: vals and desc by category and key ---- */
   var vals = {}, desc = {}, ctx = { input: '', signal: '', pictureMode: '', app: '' }, inputs = [], cards = {};
   // Settings that are not in the TV's settings service: this menu's own, and the network.
-  var local = { menu: function () { saveOwn(); }, net: function (k, v) { Net.write(k, v); } };
+  var local = { menu: function (k) { saveOwn(); if (k === 'theme') { drawInputs(); drawClock(); } }, net: function (k, v) { Net.write(k, v); } };
   // Nothing is changed from a remembered value: every key has to be read since the menu opened, because the
   // input, or another remote, may have changed it. known: key -> the opening it was last read in.
   var known = {}, session = 0;
@@ -117,15 +118,19 @@
   }
 
   /* This menu's own settings go through the same rows as the TV's. */
-  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', pins: [] };
+  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', theme: 'black', transparency: 60, blur: 'off', pins: [] };
   Object.assign(own, recollect('quickMenu'));
   vals.menu = own;
-  desc.menu = { menuBrightness: { visible: true, active: true, min: 30, max: 100 }, brightnessStep: choice(['1', '2', '5', '10']), language: choice(['auto', 'de', 'en', 'pt']), shrink: choice(['on', 'off']) };
+  desc.menu = { menuBrightness: { visible: true, active: true, min: 30, max: 100 }, brightnessStep: choice(['1', '2', '5', '10']), language: choice(['auto', 'de', 'en', 'pt']), shrink: choice(['on', 'off']),
+    theme: choice(['black', 'glass']), transparency: { min: 0, max: 100, active: true }, blur: choice(['on', 'off']) };
   function applyOwn() {
     var k = own.menuBrightness / 100, root = document.documentElement.style;
     function grey(r, g, b) { return 'rgb(' + [r, g, b].map(function (x) { return Math.round(x * k); }).join(',') + ')'; }
     root.setProperty('--fg', grey(236, 231, 223)); root.setProperty('--dim', grey(168, 164, 158)); root.setProperty('--faint', grey(119, 115, 109));
     root.setProperty('--line', grey(74, 71, 68)); root.setProperty('--logo', k);
+    Glass.apply(own);
+    desc.menu.transparency.visible = Glass.on(); desc.menu.blur.visible = Glass.on() && !!TV.picture;
+    if (Glass.on()) { root.setProperty('--fg', grey(255, 255, 255)); root.setProperty('--dim', grey(226, 226, 230)); root.setProperty('--faint', grey(190, 190, 196)); }
     Labels.use(own.language);
   }
   function saveOwn() { keep('quickMenu', own); applyOwn(); }
@@ -161,7 +166,7 @@
 
   /* ---- a row: one setting, drawn from what the TV says about it ---- */
   function specId(s) { return s.c + '.' + s.k; }
-  function makeRow(spec, iconName) {
+  function makeRow(spec, iconName, page) {
     var info = spec.act && ACTS[spec.act];
     var row = { spec: spec, el: el('item row' + (spec.big ? ' big' : '') + (spec.gap ? ' gap' : '') + (spec.act ? ' act act-' + spec.act : ''), (iconName ? ICON[iconName] : '') + '<span class="name"></span><div class="ctl"></div>') };
     var name = row.el.querySelector('.name'), ctl = row.el.querySelector('.ctl'), kind = null, d, parts = {};
@@ -215,7 +220,9 @@
       if (k !== kind) build(k);
       if (k === 'number') {
         text(parts.num, String(v)); ends(Number(v) <= d.min, Number(v) >= d.max);
-        parts.fill.style.transform = 'scaleX(' + (d.min < 0 ? Number(v) / d.max : (Number(v) - d.min) / (d.max - d.min)) + ')';
+        var part = d.min < 0 ? Number(v) / d.max : (Number(v) - d.min) / (d.max - d.min);
+        parts.fill.style.transform = 'scaleX(' + part + ')';
+        if (spec.big) row.el.style.setProperty('--part', part);
       } else if (k === 'switch') {
         text(parts.value, Labels.value(spec.k, isOn(v) ? 'on' : 'off'));
         parts.switch.classList.toggle('on', isOn(v)); ends(!isOn(v), isOn(v));
@@ -299,6 +306,7 @@
           whenKnown(row, function () { row.write(Math.max(d.min, Math.min(d.max, Math.round(d.min + (e.clientX - b.left) / b.width * (d.max - d.min))))); });
       } else row.press();
     };
+    Glass.dress(row, page || iconName, ICON, icon);
     row.update();
     return row;
   }
@@ -322,9 +330,9 @@
   gear.press = function () { opener = gear; openFull(); };
   var region = {}, clock = null;
   function drawClock() {
-    var key = region.locale + '|' + region.clock;
+    var key = region.locale + '|' + region.clock + '|' + Glass.on();
     if (!clock || clock.key !== key) {   // making a formatter is slow, using it is not
-      var how = { hour: '2-digit', minute: '2-digit' };
+      var how = { hour: Glass.on() ? 'numeric' : '2-digit', minute: '2-digit' };
       if (region.clock === '12' || region.clock === '24') how.hour12 = region.clock === '12';
       try { clock = new Intl.DateTimeFormat(region.locale || [], how); } catch (e) { clock = new Intl.DateTimeFormat([], how); }
       clock.key = key;
@@ -424,6 +432,7 @@
     var game = gaming(), read = !!(game && vrr() && !blind), extra = pinRows.filter(function (r) { return !r.el.hidden; }).length;
     var compact = read || (game && extra > 0), view = [game, read, compact, blind].join();
     // Another view while the menu is open comes up softly instead of jumping. Only opacity moves: one layer, no redrawing.
+    Glass.game(game);
     if (view !== drawn && drawn && ready) main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
     drawn = view;
     main.classList.toggle('game', game);
@@ -454,7 +463,7 @@
     img.src = src;
   }
   function paintLogos() {
-    var full = own.menuBrightness / 100, small = main.classList.contains('compact');
+    var full = own.menuBrightness / 100, small = main.classList.contains('compact') && !Glass.on();
     Object.keys(cards).forEach(function (id) {
       var c = cards[id].firstChild.firstChild;
       if (c && c.paint) c.paint(small && !cards[id].classList.contains('current') ? full / 2 : full);
@@ -470,7 +479,7 @@
     }
     // "N.A Game Console": the TV knows what kind of device it is, but not which one
     var kind = /^N\.A\s+(.+)/i.exec(name);
-    return Object.assign(kind ? { name: kind[1], pad: /console/i.test(kind[1]) } : {}, cfg.presets[known], (cfg.inputs || {})[d.id], mine);
+    return Object.assign(kind ? { name: kind[1], pad: /console/i.test(kind[1]) } : {}, cfg.presets[known], (cfg.inputs || {})[d.id], mine, (mine.name || ((cfg.inputs || {})[d.id] || {}).name) && { short: '' });
   }
   function drawInputs() {
     inputs.forEach(function (d) {
@@ -488,7 +497,7 @@
         if (c.logo) drawLogo(e.firstChild, c.logo, c.h || 46);
       }
       e.appId = d.appId;
-      text(e.children[1], c.name || d.label);
+      text(e.children[1], (Glass.on() && c.short) || c.name || d.label);
       e.classList.toggle('signal', d.signal);
       e.classList.toggle('current', d.appId === ctx.app);
     });
@@ -510,7 +519,7 @@
     rail.appendChild(tab); tabs.push(tab);
     var v = el('view', '<div class="head"><span></span><span class="where"></span></div><div class="clip"><div class="scroll"></div></div>');
     v.hidden = true;
-    var rows = p.rows.map(function (s) { var r = makeRow(s); v.querySelector('.scroll').appendChild(r.el); return r; });
+    var rows = p.rows.map(function (s) { var r = makeRow(s, '', p.id); v.querySelector('.scroll').appendChild(r.el); return r; });
     fullArea.appendChild(v);
     pages.push({ def: p, view: v, rows: rows, at: null });
   });
@@ -520,6 +529,7 @@
     current = i;
     pages[i].rows.forEach(function (r) { r.update(); });
     pages[i].view.hidden = false; tabs[i].classList.add('current');
+    Glass.group(pages[i].view.querySelector('.scroll'));
     drawHead();
     // Read again once the page is settled on, not for every page passed on the way.
     clearTimeout(pageTimer);
@@ -571,7 +581,7 @@
       pages.forEach(function (p) {
         p.rows.forEach(function (r) {
           if (specId(r.spec) !== id || pinRows.some(function (x) { return x.id === id; })) return;
-          var n = makeRow(Object.assign({}, r.spec, { quick: true, pinned: true, big: false, when: pinWhen(r.spec) }), ICON[r.spec.k] ? r.spec.k : p.def.id);
+          var n = makeRow(Object.assign({}, r.spec, { quick: true, pinned: true, big: false, when: pinWhen(r.spec) }), ICON[r.spec.k] ? r.spec.k : p.def.id, p.def.id);
           n.id = id;
           main.insertBefore(n.el, foot);
           pinRows.push(n); quickRows.push(n);
@@ -600,7 +610,7 @@
     function els(rows) { return usable(rows).map(function (r) { return [r.el]; }); }
     if (mode === 'full') return zone === 'rail' ? tabs.map(function (t) { return [t]; }) : els(pages[current].rows);
     var c = [].slice.call(grid.children), out = [];
-    var wide = main.classList.contains('compact') ? 4 : 2;
+    var wide = main.classList.contains('compact') || Glass.on() ? 4 : 2;
     for (var i = 0; i < c.length; i += wide) out.push(c.slice(i, i + wide));
     return [[wifi, gear]].concat(out, els(quickRows));
   }
@@ -618,6 +628,7 @@
     if (e.input) e.input.focus();   // brings up the TV's keyboard
     e.classList.add('focus');
     if (mode === 'full' && !list && e.row) pages[current].at = e.row;
+    Glass.rest(e === wifi && opened ? wifi : null, Net.who);
     if (e.parentNode === bar && opened) { full.hidden = false; readAll(); }   // so the full panel is ready the moment it opens
     var s = e.parentNode;
     if (s.classList.contains('scroll')) {
@@ -727,6 +738,7 @@
   function updateAll() {
     visibleRows().forEach(function (r) { r.update(); });   // the others are drawn when they come on screen
     if (mode === 'full') drawHead(); else drawView();
+    Glass.group(mode === 'full' ? pages[current].view.querySelector('.scroll') : main);
     drawList(); keepFocus(); drawHelp();
   }
 
@@ -922,6 +934,12 @@
         if (vals.net.wifi === 'off') return { kind: 'off', bars: -1 };
         return { kind: 'wifi', bars: l ? (st.bars === undefined ? 3 : st.bars) : -1 };
       },
+      // Which network it is, for someone who rests on its icon
+      who: function () {
+        var l = link();
+        if (!l) return { title: vals.net.wifi === 'off' ? Labels.name('wifi') + ' · ' + Labels.value('', 'off') : Labels.name('offline'), note: '' };
+        return l === st.wired ? { title: Labels.name('cable'), note: Labels.name(l.onInternet === 'yes' ? 'online' : 'noInternet') } : { title: l.displayName || l.ssid || Labels.name('wifi'), note: Net.summary() };
+      },
       summary: function () {
         var l = link();
         if (!l) return Labels.name('offline');
@@ -1107,6 +1125,7 @@
       if (!still(mine)) return;
       document.body.classList.add('open');
       settled(function () {
+        if (still(mine)) Glass.open();
         if (direct && still(mine)) readFull();
         refresh(mine).then(function () { if (still(mine) && mode === 'quick' && !list && !moved) setFocus(start()); });
       });
@@ -1133,7 +1152,7 @@
   function close(action, delay) {
     if (!opened) return;
     opened = ready = false; waiting = [];
-    endLive(); clearInterval(ticking);
+    endLive(); clearInterval(ticking); Glass.close();
     document.body.classList.remove('open');
     closing = setTimeout(function () {
       // Hidden first, then the input changes, in this order: the TV throws away a menu that is still up when another

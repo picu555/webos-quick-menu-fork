@@ -246,6 +246,17 @@
       var dir = decodeURI(location.pathname).replace(/[^\/]*$/, 'mine');
       return call('org.webosbrew.hbchannel.service/exec', { command: "cd '" + dir + "' && echo " + btoa(unescape(encodeURIComponent(text))) + ' | base64 -d > memory.new && mv memory.new memory.js' });
     },
+    // One small picture of the video, without the menu over it, for the Glass theme. As root, because the TV refuses it to a page;
+    // /tmp is memory, and the file is gone again before the answer is here. Older TVs do not have it.
+    picture: Via ? null : function () {
+      if (!Bridge) return root.demoPicture();
+      var ask = JSON.stringify({ path: '/tmp/quick-menu-glass.jpg', method: 'VIDEO', format: 'JPG', width: 320, height: 180 });
+      return call('org.webosbrew.hbchannel.service/exec', { command: "f=/tmp/quick-menu-glass.jpg; rm -f $f; luna-send -w 2000 -n 1 luna://com.webos.service.capture/executeOneShot '" + ask + "' </dev/null >/dev/null 2>&1; [ -s $f ] && base64 $f; rm -f $f" }).then(function (r) {
+        var s = String(r.stdoutString || '').replace(/\s+/g, '');
+        if (!s) throw new Error('no picture');
+        return 'data:image/jpeg;base64,' + s;
+      });
+    },
     screenOff: function () { return call('com.webos.service.tvpower/power/turnOffScreen'); },
     launchParams: function () { try { return JSON.parse(sys.launchParams) || {}; } catch (e) { return {}; } },
     show: function () { if (sys && sys.activate) sys.activate(); },
