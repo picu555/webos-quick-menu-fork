@@ -23,6 +23,12 @@ svg{flex:none;display:block}
 .panel{position:absolute;left:0;top:0;height:100%;border-radius:28px;background:#000;border:1px solid var(--line);contain:layout size style;will-change:transform}   /* nothing reaches the corners, so nothing is clipped to them: that is slow */
 /* Laid out and ready, only not shown: switching between the two only moves layers. */
 .away{transform:translate3d(-1500px,0,0)}
+/* The same from the right side: see Menu position */
+.at-right #stage{left:auto;right:24px;transform:translate3d(736px,0,0)}
+.at-right .open #stage{transform:translate3d(0,0,0);animation-name:in-right}
+@keyframes in-right{from{transform:translate3d(48px,0,0);opacity:.01}}
+.at-right .panel{left:auto;right:0}
+.at-right .away{transform:translate3d(1500px,0,0)}
 #quick{width:472px;padding:23px}
 #full{width:704px;display:flex}
 .area{height:100%;position:relative;overflow:hidden}

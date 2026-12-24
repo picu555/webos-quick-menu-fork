@@ -9,12 +9,12 @@ const rows=p=>p.evaluate(()=>[...document.querySelectorAll('#full .view:not([hid
 
 let p=await start({});
 ok('Black is what everybody has',!(await has(p,'glass')));
-await toPage(p,'theme'); ok('Black has no glass settings',(await rows(p)).join()==='Theme',await rows(p));
-await K(p,'ArrowRight'); ok('switched to Glass at once',await has(p,'glass')&&(await V(p))==='Glass',await V(p)); ok('its settings appear',(await rows(p)).join()==='Theme,Glass style,Match my input,Transparency',await rows(p));
+await toPage(p,'theme'); ok('Black has no glass settings',(await rows(p)).join()==='Theme,Menu position',await rows(p));
+await K(p,'ArrowRight'); ok('switched to Glass at once',await has(p,'glass')&&(await V(p))==='Glass',await V(p)); ok('its settings appear',(await rows(p)).join()==='Theme,Glass style,Match my input,Transparency,Menu position',await rows(p));
 const tint=()=>p.evaluate(()=>Number(document.documentElement.style.getPropertyValue('--tint'))), was=await tint();
 await K(p,'ArrowDown','ArrowDown','ArrowDown','ArrowRight'); ok('more transparency, less tint',(await tint())<was,[was,await tint()]);
 await p.evaluate(()=>{Menu.close()}); await p.waitForTimeout(300); await p.evaluate(()=>Menu.open()); await p.waitForTimeout(400); ok('kept for the next time',await has(p,'glass')&&/"theme":"glass"/.test((await files(p)).pop()||''));
-await toPage(p,'theme'); await K(p,'ArrowUp'); for(let i=0;i<4&&(await F(p))!=='Theme';i++)await K(p,'ArrowDown'); await K(p,'ArrowLeft'); ok('and back to Black',!(await has(p,'glass'))&&(await rows(p)).join()==='Theme',await rows(p)); await p.close();
+await toPage(p,'theme'); await K(p,'ArrowUp'); for(let i=0;i<4&&(await F(p))!=='Theme';i++)await K(p,'ArrowDown'); await K(p,'ArrowLeft'); ok('and back to Black',!(await has(p,'glass'))&&(await rows(p)).join()==='Theme,Menu position',await rows(p)); await p.close();
 
 p=await start({theme:'glass'},600); await shot(p,'quick');
 ok('four inputs in one line, with names',await p.evaluate(()=>{const e=[...document.querySelectorAll('.input')];return new Set(e.map(x=>x.offsetTop)).size===1&&e.every(x=>x.children[1].offsetHeight&&x.children[1].scrollWidth<=x.children[1].clientWidth)}),await p.evaluate(()=>[...document.querySelectorAll('.input .name')].map(e=>e.textContent)));

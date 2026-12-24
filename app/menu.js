@@ -53,7 +53,7 @@
   /* ---- what is known about the TV: vals and desc by category and key ---- */
   var vals = {}, desc = {}, ctx = { input: '', signal: '', pictureMode: '', app: '' }, inputs = [], cards = {};
   // Settings that are not in the TV's settings service: this menu's own, and the network.
-  var local = { menu: function (k) { saveOwn(); if (/^(theme|glassStyle|matchInput)$/.test(k)) { drawInputs(); drawClock(); } }, net: function (k, v) { Net.write(k, v); } };
+  var local = { menu: function (k) { if (k === 'panelSide') own.placed = true; saveOwn(); if (/^(theme|glassStyle|matchInput)$/.test(k)) { drawInputs(); drawClock(); } }, net: function (k, v) { Net.write(k, v); } };
   // Nothing is changed from a remembered value: every key has to be read since the menu opened, because the
   // input, or another remote, may have changed it. known: key -> the opening it was last read in.
   var known = {}, session = 0;
@@ -118,18 +118,19 @@
   }
 
   /* This menu's own settings go through the same rows as the TV's. */
-  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', theme: 'black', transparency: 60, glassStyle: 'clear', matchInput: 'off', pins: [] };
+  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', theme: 'black', transparency: 60, glassStyle: 'clear', matchInput: 'off', panelSide: 'left', pins: [] };
   Object.assign(own, recollect('quickMenu'));
   vals.menu = own;
   desc.menu = { menuBrightness: { visible: true, active: true, min: 30, max: 100 }, brightnessStep: choice(['1', '2', '5', '10']), language: choice(['auto', 'de', 'en', 'pt']), shrink: choice(['on', 'off']),
-    theme: choice(['black', 'glass']), transparency: { min: 0, max: 100, active: true }, glassStyle: choice(Glass.styles), matchInput: choice(['on', 'off']) };
+    theme: choice(['black', 'glass']), transparency: { min: 0, max: 100, active: true }, glassStyle: choice(Glass.styles), matchInput: choice(['on', 'off']), panelSide: choice(['left', 'right']) };
   function applyOwn() {
     var k = own.menuBrightness / 100, root = document.documentElement.style;
     function grey(r, g, b) { return 'rgb(' + [r, g, b].map(function (x) { return Math.round(x * k); }).join(',') + ')'; }
     root.setProperty('--fg', grey(236, 231, 223)); root.setProperty('--dim', grey(168, 164, 158)); root.setProperty('--faint', grey(119, 115, 109));
     root.setProperty('--line', grey(74, 71, 68)); root.setProperty('--logo', k);
     Glass.apply(own);
-    desc.menu.transparency.visible = Glass.on(); desc.menu.glassStyle.visible = desc.menu.matchInput.visible = Glass.on();
+    desc.menu.glassStyle.visible = Glass.on();
+    ['transparency', 'matchInput'].forEach(function (k) { desc.menu[k].visible = Glass.has(k); });
     if (Glass.light()) { root.setProperty('--fg', '#17181c'); root.setProperty('--dim', '#3f414b'); root.setProperty('--faint', '#565963'); }
     else if (Glass.on()) { root.setProperty('--fg', grey(255, 255, 255)); root.setProperty('--dim', grey(226, 226, 230)); root.setProperty('--faint', grey(190, 190, 196)); }
     Labels.use(own.language);
@@ -176,7 +177,14 @@
     // The key in use, and the place in it when it holds a list.
     function real() { return spec.map ? spec.map(vals[spec.c] || {}, desc[spec.c] || {}) : { k: spec.k }; }
     row.label = function () { return info && info.title ? info.title(spec) : spec.pinned ? Labels.short(label) : Labels.name(label); };
-    row.help = function () { return Labels.help(label); };
+    row.help = function () {
+      if (spec.c === 'menu' && label === 'glassStyle') return Labels.help('style_' + own.glassStyle);
+      if (spec.c === 'menu' && label === 'matchInput' && own.matchInput === 'on') {   // says what it does right now, so nobody has to wonder
+        var t = Glass.tone();
+        return t ? Labels.help('toneNow').replace('{c}', Labels.value('tone', t)).replace('{n}', inputName()) : Labels.help('toneNone');
+      }
+      return Labels.help(label);
+    };
     row.value = function () { var r = real(), v = (vals[spec.c] || {})[r.k]; return r.at === undefined ? v : (v || [])[r.at]; };
     row.word = function (v) { return valueName(real().name || spec.k, v); };
     row.values = function () {
