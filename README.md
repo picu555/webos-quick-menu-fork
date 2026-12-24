@@ -24,7 +24,7 @@ All of it is on the branch [`glass-theme`](https://github.com/picu555/webos-quic
 
 - **Fix, in both themes:** the OLED brightness no longer shows the old value for a moment when a film in HDR or Dolby Vision has started or ended since the menu was last open
 
-**Tested** with the project's simulated TV and on one real TV, an LG C6 with webOS 26. The brightness fix has only been tested with the simulated TV so far.
+**Tested** with the project's simulated TV and on one real TV, an LG C6 with webOS 26.
 
 **To install it** on a rooted TV with webOS 26, [connect over SSH](#connect-over-ssh) and paste this. Then open the gear, *Theme*, and choose *Glass*.
 
