@@ -22,21 +22,33 @@ More looks for the menu, less waiting, and names and logos that fit your devices
 | **Light** | White glass with dark writing |
 | **Side panel** | Solid and round, along a whole side of the screen, with the date |
 
-**Match my input** gives the menu the color of the device that is on: silver for an Apple TV or a Mac, blue for a PlayStation, purple for a PC, red for a Switch. It works with all six styles.
+**Menu color** goes over any of them: silver, blue, green, red or purple.
+
+### A look for each input
+
+*Look for each input* has three choices:
+
+- **Same for all:** one look, whatever is on
+- **Match my input:** the menu takes the color of the device that is on by itself. Silver for an Apple TV or a Mac, blue for a PlayStation, purple for a PC, red for a Switch
+- **I choose:** every input can have its own theme, style, color, transparency and position. For example a blue side panel for the PlayStation and Black for the PC
 
 ![Match my input in Fade and in Side panel, on an Apple TV, a PlayStation, a PC and a Switch](docs/glass/match-my-input.jpg)
 
 ### New settings
 
-They are in the gear, under *Theme*. Only what does something for the chosen look is shown.
+They are in the gear, under *Theme*. Only what does something for the chosen look is shown, and the line at the bottom says what is happening.
 
 | Setting | Black | Clear, Smoke, Floating, Fade, Light | Side panel |
 |---|:---:|:---:|:---:|
 | **Menu position**, left or right | ✓ | ✓ | ✓ |
+| **Same for all** and **I choose** | ✓ | ✓ | ✓ |
 | **Match my input** | | ✓ | ✓ |
+| **Menu color** (Match my input picks it for you) | | ✓ | ✓ |
 | **Transparency** | | ✓ | |
 
-![The Theme settings, the Picture settings and the gaming view](docs/glass/settings-and-gaming.jpg)
+![The Theme settings with Match my input, and with a look chosen for the PlayStation 5](docs/glass/look-per-input.jpg)
+
+![Picture settings in Side panel, and the gaming view in Clear](docs/glass/settings-and-gaming.jpg)
 
 ### Faster, in every look
 
@@ -53,7 +65,7 @@ They are in the gear, under *Theme*. Only what does something for the chosen loo
 
 ### Tested
 
-With the project's simulated TV, and on one real TV, an LG C6 with webOS 26. Menu position has only been tested with the simulated TV so far.
+With the project's simulated TV, and on one real TV, an LG C6 with webOS 26. Menu position, Menu color and the look for each input have only been tested with the simulated TV so far.
 
 ### Install
 
