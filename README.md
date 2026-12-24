@@ -23,6 +23,7 @@ All of it is on the branch [`glass-theme`](https://github.com/picu555/webos-quic
 <img src="docs/glass/wifi-name.jpg" width="430" alt="The name of the network under the Wi-Fi icon"> <img src="docs/glass/pc-logo.jpg" width="430" alt="The gaming PC logo">
 
 - **Fix, in both themes:** the OLED brightness no longer shows the old value for a moment when a film in HDR or Dolby Vision has started or ended since the menu was last open
+- **Faster, in both themes:** when a film starts or ends, the picture mode and the line at the bottom (resolution, Hz, HDR, sound) used to follow almost two seconds later. Now they are there at once, or within about a quarter of a second the first time (measured on the simulated TV)
 
 **Tested** with the project's simulated TV and on one real TV, an LG C6 with webOS 26.
 
