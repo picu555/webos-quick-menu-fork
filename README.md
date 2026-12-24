@@ -30,7 +30,7 @@ More looks for the menu, less waiting, and names and logos that fit your devices
 
 - **Same for all:** one look, whatever is on
 - **Match my input:** the menu takes the color of the device that is on by itself. Silver for an Apple TV or a Mac, blue for a PlayStation, purple for a PC, red for a Switch
-- **I choose:** every input can have its own theme, style, color, transparency and position. For example a blue side panel for the PlayStation and Black for the PC
+- **I choose:** every input can have its own theme, style, color, transparency and position. For example a blue side panel for the PlayStation and Black for the PC. The **home screen** can have its own as well, LG's or Glasshouse's, and so can any app: open it, then the menu, and it is in the list
 
 ![Match my input in Fade and in Side panel, on an Apple TV, a PlayStation, a PC and a Switch](docs/glass/match-my-input.jpg)
 
