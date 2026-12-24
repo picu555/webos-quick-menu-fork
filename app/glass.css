@@ -124,6 +124,8 @@
 .glass .tight .row{height:52px;margin-bottom:5px}
 .glass .tight .rule{height:9px}
 .glass .tight #bar{margin-bottom:12px}
+.glass .tight.info .row{height:49px;margin-bottom:4px}
+.glass .info #about{margin-bottom:0}
 .glass .tight #line{margin-top:12px}
 .glass .tag{border:0;background:rgba(255,255,255,.14);color:var(--fg)}
 .glass-floating .tag{background:var(--plate)}
@@ -206,6 +208,7 @@
 .glass-side .row{border-radius:42px;padding:0 28px 0 16px}
 .glass-side .row .tile{padding:5px;background:none;color:inherit}
 .glass-side #quick .view:not(.game) .row:not(.big){height:80px;margin-bottom:12px}
+.glass-side #quick .view.tight:not(.game) .row:not(.big){height:64px;margin-bottom:9px}
 .glass-side .view:not(.game) .rule:not(.foot){height:18px}
 .glass-side .option,.glass-side .field{border-radius:31px}
 .glass-side #hero,.glass-side .tight #hero{border-radius:48px}
@@ -219,6 +222,13 @@
 .glass-side #quick .tight .row{height:49px;margin-bottom:4px}
 .glass-side .tight #bar{height:92px;margin-bottom:14px}
 .glass-side .tight #hero{height:88px}
+.glass-side #quick .tight.info .row{height:47px;margin-bottom:3px}
+.glass-side #quick .tight .row.big{height:84px;margin-bottom:14px}
+.glass-side .time{flex:1}
+/* What is left of the sleep timer stands beside the date, the clock is too large for company */
+.glass-side .sleep{position:absolute;right:2px;top:72px;margin:0;font-size:22px;line-height:30px}
+.glass-side .sleep .icon{width:23px;height:23px}
+.glass-side .tight .sleep{top:68px}
 
 /* Menu color, over any of the styles. The icons of the rows leave their own colors for it */
 .glass.tone-silver{--ground:92,98,111;--deep:80,85,97;--piece:88,93,106;--now:140,146,160;--full:#e4e6eb;--bar:#e4e6eb;--pick:#e4e6eb;--picked:#1c1e23}

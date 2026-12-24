@@ -555,7 +555,9 @@
     drawn = view;
     main.classList.toggle('game', game);
     main.classList.toggle('compact', compact);
-    main.classList.toggle('tight', extra > (read ? 1 : 2));
+    // The line about the TV takes room as well, and the glass looks have none to spare in a game
+    var info = own.tvInfo === 'on';
+    main.classList.toggle('tight', extra + (read && info ? 1 : 0) > (read ? 1 : 2) || info && read && Glass.on()); main.classList.toggle('info', info);
     paintLogos();
     hero.hidden = underHero.hidden = !read;
     underGame.hidden = !game;
