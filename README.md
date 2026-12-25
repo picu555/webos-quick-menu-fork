@@ -1,7 +1,7 @@
 # webOS Quick Menu
 
 > [!NOTE]
-> **This is a fork** of [Luciano-Gert/webos-quick-menu](https://github.com/Luciano-Gert/webos-quick-menu), which made the menu. It is his version 1.3.0 with his layout and themes, plus the things below. Everything below the line is his own page, and its install links install the original.
+> **This is a fork** of [Luciano-Gert/webos-quick-menu](https://github.com/Luciano-Gert/webos-quick-menu), which made the menu. It is his version 1.3.0 with his layout and themes and his later fixes, plus the things below. Everything below the line is his own page, and its install links install the original.
 
 ## What this fork adds
 
@@ -29,18 +29,17 @@ If you have [Glasshouse](https://github.com/rorygallagher2024/glasshouse) on the
 - **Without Glasshouse** there is no weather and no setting for it
 - The menu asks only Glasshouse, on the TV itself. Glasshouse gets it from Open-Meteo or Home Assistant. Weather data by [Open-Meteo.com](https://open-meteo.com/)
 
-### Smaller things
+### Fixes and smaller things
 
-- **The theme has its own page.** The look of the menu is a page of its own in the gear, *Theme*, just above *This menu*: theme, style, color, transparency, position, and a look for each input
-- **The clock** lost its zero: 6:44 PM instead of 06:44 PM. A 24-hour clock stays as it was
-
-### The picture info follows a film at once
-
-When a film starts or ends, the picture mode and the line at the bottom (resolution, Hz, HDR, sound) came almost two seconds late. Now they are right when the menu opens, or within 0.3 seconds the first time. Measured on the simulated TV.
+- **The picture info follows a film at once.** When a film starts or ends, the picture mode and the line at the bottom (resolution, Hz, HDR, sound) came almost two seconds late. Now they are right when the menu opens, or within 0.3 seconds the first time, measured on the simulated TV
+- **Back in one press.** Back returns to the quick menu in one press from what you opened there, and from any page with the pointer. It used to take two or three
+- **A smoother opening.** The menu no longer fades in, which could make the TV stall for a moment
+- **The theme has its own page** in the gear, *Theme*, just above *This menu*: theme, style, color, transparency, position, and a look for each input
+- **The clock** says 6:44 PM instead of 06:44 PM. A 24-hour clock stays as it was
 
 ### Tested
 
-With the project's simulated TV, Lights with a simulated bridge, and the weather with the real Glasshouse program on a computer. The same Lights page, in this fork's earlier version, runs on a real LG C6 with a white Hue Bridge.
+On a real LG C6 with webOS 26 and a white Hue Bridge, and with the project's simulated TV. So far that is one TV and one bridge: the Bridge Pro has only been simulated. If you try Lights on something else, please [say how it went](https://github.com/picu555/webos-quick-menu-fork/issues).
 
 ### The earlier version
 
