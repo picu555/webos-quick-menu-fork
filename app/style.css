@@ -112,10 +112,48 @@ svg{flex:none;display:block}
 .lamp .note{white-space:nowrap}
 .lamp .switch{margin-left:16px}
 .pill{margin-left:18px;padding:0 20px;font-size:20px;line-height:40px;border-radius:21px;border:1.5px solid var(--dim);color:var(--fg);white-space:nowrap}
-/* What Hue Sync is set to stands under its name */
-#full .sync~.row{padding-left:58px}
-#full.mini .sync~.row{padding:0 16px 0 52px}
-.mini .sync~.row .track{width:108px}
+/* The rooms as tiles, lit in the color of their light, or as a list */
+.cells{flex:none;display:flex;flex-wrap:wrap}
+.cell{position:relative;flex:none;background-clip:padding-box}
+.cell .name{font-family:Outfit,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .note{color:var(--dim);white-space:nowrap}
+.cell .pic{width:32px;height:32px}
+.cell.lit .pic{color:rgb(var(--lit))}
+.cell.dead{opacity:.55}
+.tiled .cells{margin:0 -5px 7px}
+.tiled .cell{width:calc(33.33% - 10px);height:132px;margin:0 5px 10px;padding:16px 18px;border-radius:22px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.mini .tiled .cell{width:calc(50% - 10px)}
+.tiled .cell .name{display:block;margin-top:9px;font-size:23px;line-height:28px}
+.tiled .cell .note{display:block;font-size:18px;line-height:24px}
+.tiled .cell:not(.lit) .name{color:var(--dim)}
+.tiled .cell.lit{background-color:rgba(var(--lit),.24)}
+.tiled .flick,.tiled .next{display:none}
+.tiled.many .cell{height:96px;padding:12px 16px}
+.many .cell .pic{position:absolute;right:14px;top:12px;width:26px;height:26px}
+.tiled.many .cell .name{margin-top:8px;padding-right:32px}
+.tiled .lamp .icon{display:none}
+.listed .cells{display:block}
+.listed .cell{display:flex;align-items:center;height:64px;margin-bottom:8px;padding:0 14px 0 18px;border-radius:18px}
+.listed .cell .name{flex:1;min-width:0;margin-left:16px;font-size:25px}
+.listed .cell .note{font-size:20px;margin:0 8px}
+.flick{padding:7px 8px;border-radius:20px}
+.flick .switch{margin:0}
+.next{width:22px;height:22px;margin-left:4px;opacity:.6}
+.inside .arrow{display:block;order:-1}
+.inside .arrow svg{display:block}
+/* What Hue Sync is set to: the choices stand side by side */
+.sets{padding:6px 4px}
+#full .sets .row{padding-left:16px;padding-right:16px}
+#full .sets .seg{display:block;height:92px;padding:8px 16px 0}
+.seg .name,#full .wide .name{font-size:21px;line-height:28px;color:var(--dim)}
+.seg .name{display:block}
+.seg .ctl{display:flex;margin:6px 0 0;padding:3px;border-radius:15px;background:rgba(128,130,140,.24)}
+.seg .ctl i{flex:1 1 0;font:20px/40px Outfit,sans-serif;text-align:center;border-radius:12px;color:var(--dim);white-space:nowrap}
+.seg .ctl i.on{background:rgba(255,255,255,.2);color:var(--fg)}
+.seg.focus .ctl i.on{background:var(--fg);color:var(--pillText)}
+#full .sets .wide{position:relative;height:66px;padding-bottom:22px}
+.wide .step{display:none}
+.wide .track{position:absolute;left:16px;right:16px;bottom:12px;width:auto;height:10px;border-radius:5px}
 .room .sync.focus .pill{border-color:var(--fg);background:var(--fg);color:var(--pillText)}
 .num:empty{display:none}
 #full .tint{height:54px;padding:0 18px}
