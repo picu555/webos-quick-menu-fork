@@ -1,7 +1,7 @@
 # webOS Quick Menu
 
 > [!NOTE]
-> **This is a fork** of [Luciano-Gert/webos-quick-menu](https://github.com/Luciano-Gert/webos-quick-menu), which made the menu. It is his version 1.3.0 with his layout and themes, plus the two things below. Everything below the line is his own page, and its install links install the original.
+> **This is a fork** of [Luciano-Gert/webos-quick-menu](https://github.com/Luciano-Gert/webos-quick-menu), which made the menu. It is his version 1.3.0 with his layout and themes, plus the things below. Everything below the line is his own page, and its install links install the original.
 
 ## What this fork adds
 
@@ -18,13 +18,29 @@ Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many ar
 - **Set up once:** turn on *Hue lights* in the gear, under *This menu*, open *Lights*, choose *Connect your Hue Bridge* and press the round button on the bridge. *Disconnect the Hue Bridge* is a button at the bottom of the page, and asks first
 - **Made for** the white square Hue Bridge and the Bridge Pro, on webOS 26. The TV talks to the bridge directly at home; only finding it may ask Hue's own list of bridges. The key stays on the TV, readable by root alone
 
+### Weather
+
+If you have [Glasshouse](https://github.com/rorygallagher2024/glasshouse) on the TV and chose your city there, its weather shows in the quick menu. Select it to see the high, the low and the chance of rain.
+
+![The weather with more about it, under the time, next to the time, and on its own line](docs/fork/weather.jpg)
+
+- **You choose where:** under the time, next to the time, on its own line, or off. It is *Weather* in the gear, under *This menu*
+- **It steps aside:** in a game, or when the menu is full, the line of its own goes under the time. So does the one next to the time while the sleep timer runs
+- **Without Glasshouse** there is no weather and no setting for it
+- The menu asks only Glasshouse, on the TV itself. Glasshouse gets it from Open-Meteo or Home Assistant. Weather data by [Open-Meteo.com](https://open-meteo.com/)
+
+### Smaller things
+
+- **The theme has its own page.** The look of the menu is a page of its own in the gear, *Theme*, just above *This menu*: theme, style, color, transparency, position, and a look for each input
+- **The clock** lost its zero: 6:44 PM instead of 06:44 PM. A 24-hour clock stays as it was
+
 ### The picture info follows a film at once
 
 When a film starts or ends, the picture mode and the line at the bottom (resolution, Hz, HDR, sound) came almost two seconds late. Now they are right when the menu opens, or within 0.3 seconds the first time. Measured on the simulated TV.
 
 ### Tested
 
-With the project's simulated TV, and Lights with a simulated bridge. The same Lights page, in this fork's earlier version, runs on a real LG C6 with a white Hue Bridge.
+With the project's simulated TV, Lights with a simulated bridge, and the weather with the real Glasshouse program on a computer. The same Lights page, in this fork's earlier version, runs on a real LG C6 with a white Hue Bridge.
 
 ### The earlier version
 
@@ -110,7 +126,7 @@ LG's network settings cover the whole screen. Here the network is one more page 
 
 > **Liquid Glass is not recommended for gaming.** With a PlayStation 5 in 4K 120 Hz, Liquid and Frosted moved at about 35 pictures a second instead of 60. Use Black, Glass or its Clear style there. With *Look for each input* you can keep Liquid Glass for everything else.
 
-Themes, the position of the menu and a look for each input are under *This menu*, see [Menu options](#menu-options). To make a theme of your own, see [Making a theme](app/themes/README.md).
+Themes, the position of the menu and a look for each input are on the page *Theme*, just above *This menu*, see [Menu options](#menu-options). To make a theme of your own, see [Making a theme](app/themes/README.md).
 
 ## Will it work on my TV?
 
@@ -275,6 +291,12 @@ The full panel has a page for the menu itself, *This menu*:
 | **TV info in the quick menu** | the webOS version, root status and IP address in one line below the signal. Off unless you turn it on |
 | **Brightness step** | how far each press moves OLED brightness: 1, 2, 5 or 10 |
 | **Language** | the TV's own by default, or English, German or Brazilian Portuguese |
+| **Weather** | where the [weather](#weather) from Glasshouse stands, or off. Only there with Glasshouse |
+
+And the page *Theme* above it:
+
+| Option | What it does |
+|---|---|
 | **Look for each input** | *Same for all*, *Match my input* (Glass takes the color of the device that is on), or *I choose*: a look of its own for any input, the home screen and apps |
 | **Theme** and what belongs to it | style, color, transparency, blur and bending, where the [theme](#themes) has them |
 | **Menu position** | left or right |

@@ -200,6 +200,11 @@
       return r;
     });
   }
+  // The weather, from Glasshouse on this TV: see tools/weather.js
+  function weather() {
+    if (!Bridge) return root.demoWeather();
+    return call('org.webosbrew.hbchannel.service/exec', { command: 'node /var/lib/webos-quick-menu/tools/weather.js' }, '', 10000).then(function (r) { return JSON.parse(r.stdoutString); });
+  }
   function appTitle(id) { return call(APPS + 'getAppInfo', { id: id }).then(function (r) { return (r.appInfo || {}).title || ''; }); }
   function video() { return call('com.webos.service.videooutput/getStatus').then(onScreen); }
   // What is on screen, and about the TV itself. Each part is optional: a TV may not answer one of them.
@@ -294,7 +299,7 @@
 
   root.TV = {
     pictures: pictures,
-    net: net, bt: bt, about: about, system: system, video: video, appTitle: appTitle, syncApp: 'com.lighting.huesync', hue: hue, canHue: !Via, live: live, watch: watch, clock: clock, resetPicture: resetPicture,
+    net: net, bt: bt, about: about, system: system, video: video, appTitle: appTitle, syncApp: 'com.lighting.huesync', hue: hue, canHue: !Via, weather: weather, canWeather: !Via, live: live, watch: watch, clock: clock, resetPicture: resetPicture,
     cleanPixels: function (full) { return call('com.webos.service.oledepl/setPixelRefresherMode', { mode: full ? 'start_now' : 'light' }); },
     // older TVs only have power/reboot
     restart: function () { return call('com.webos.service.tvpower/power2/reboot', { reason: 'micomReset' }).catch(function () { return call('com.webos.service.tvpower/power/reboot', { reason: 'micomReset' }); }); },
