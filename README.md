@@ -12,10 +12,10 @@ Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many ar
 ![Lights as tiles, with Hue Sync running, and as a list](docs/fork/lights.jpg)
 
 - **Two layouts:** *Tiles* glow in the color of their light, with one box below for the room you are on. *List* suits many rooms: each has its switch in the list and a page of its own. Choose with *Lights layout* in the gear, under *This menu*
-- **On and off:** OK or a click on a tile. Hold OK for its brightness and color. With the pointer, rest on a tile and the box follows
+- **On a tile:** OK or a click goes to its brightness and color, and holding it turns the room on or off. With the pointer, rest on a tile and the box follows
 - **Every color:** the last dot opens a field with all of them, a bar for the whites and one for the brightness. The light follows while you move. Lamps that can only be dimmed get no colors
 - **Hue Sync:** if its app is on the TV, a card says whether it is on, and one press stops it. With [Glasshouse](https://github.com/rorygallagher2024/glasshouse) on the TV you can also start it and change it, see [below](#hue-sync). Without Glasshouse one press opens the Hue Sync app instead
-- **No power:** a room the bridge cannot reach says so, for example when its wall switch is off. The menu asks every few seconds, but the bridge itself can take longer to notice. OK on such a room tries it again
+- **No power:** a room the bridge cannot reach says so, for example when its wall switch is off. The menu asks every few seconds, but the bridge itself can take longer to notice. Turning it on from the menu tries it again
 - **Set up once:** turn on *Hue lights* in the gear, under *This menu*, open *Lights*, choose *Connect your Hue Bridge* and press the round button on the bridge. *Disconnect the Hue Bridge* is a button at the bottom of the Lights page in the gear, and asks first
 - **Made for** the white square Hue Bridge and the Bridge Pro, on webOS 26. The TV talks to the bridge directly at home; only finding it may ask Hue's own list of bridges. The key stays on the TV, readable by root alone
 
@@ -51,7 +51,7 @@ If you have [Glasshouse](https://github.com/rorygallagher2024/glasshouse) on the
 
 ### Tested
 
-On a real LG C6 with webOS 26 and a white Hue Bridge, and with the project's simulated TV. So far that is one TV and one bridge: the Bridge Pro has only been simulated. The Hue Sync settings have not been tried on a real TV from this menu yet. Lights still needs testing by other people, with other TVs and lamps.
+On a real LG C6 with webOS 26 and a white Hue Bridge, and with the project's simulated TV. So far that is one TV and one bridge: the Bridge Pro has only been simulated. The two layouts of Lights and the Hue Sync settings are new, and have mostly been tried on the simulated TV. Lights still needs testing by other people, with other TVs and lamps.
 
 ### The earlier version
 

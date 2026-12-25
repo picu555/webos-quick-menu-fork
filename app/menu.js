@@ -803,8 +803,9 @@
       flick.hidden = !!(r.sync || r.busy || r.lost); q('.switch').classList.toggle('on', !!r.on);
     };
     row.steps = function () { return false; };
-    row.press = function () { if (listed()) enterLamp(i); else { choose(i); press(row, i); } };
-    row.hold = function () { enterLamp(i); };
+    // Its brightness and color are wanted more often than its switch, which the box has as well
+    row.press = function () { enterLamp(i); };
+    row.hold = function () { if (i === 'sync') return enterLamp(i); choose(i); press(row, i); };
     return row;
   }
   function makeLamp() {
