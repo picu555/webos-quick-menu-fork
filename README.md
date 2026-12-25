@@ -5,6 +5,16 @@
 
 ## What this fork adds
 
+**Do you need [Glasshouse](https://github.com/rorygallagher2024/glasshouse)?** Only for two things. The lights do not go through it: the menu talks straight to your Hue Bridge.
+
+| | Needs Glasshouse |
+|---|---|
+| Lights: on and off, brightness, colors | No |
+| Stopping Hue Sync | No |
+| Starting Hue Sync and changing its settings | **Yes** |
+| Weather | **Yes** |
+| Everything else | No |
+
 ### Lights
 
 Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many are on, and one press opens them. They are a page of the full panel as well. It works in every theme.
