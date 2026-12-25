@@ -62,7 +62,9 @@ If you have [Glasshouse](https://github.com/rorygallagher2024/glasshouse) on the
 
 ### Tested
 
-On a real LG C6 with webOS 26 and a white Hue Bridge, and with the project's simulated TV. So far that is one TV and one bridge: the Bridge Pro has only been simulated. The two layouts of Lights and the Hue Sync settings are new, and have mostly been tried on the simulated TV. Lights still needs testing by other people, with other TVs and lamps.
+On a real LG C6 with webOS 26 and a white Hue Bridge: Lights, starting, stopping and changing Hue Sync, and the weather all work there. Everything is also checked on the project's simulated TV.
+
+So far that is one TV and one bridge. The Bridge Pro has only been simulated, so Lights still needs testing by other people, with other TVs, bridges and lamps.
 
 ### The earlier version
 
