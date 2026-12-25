@@ -57,6 +57,7 @@ If you have [Glasshouse](https://github.com/rorygallagher2024/glasshouse) on the
 - **A smoother opening.** The menu no longer fades in, which could make the TV stall for a moment
 - **The theme has its own page** in the gear, *Theme*, just above *This menu*: theme, style, color, transparency, position, and a look for each input
 - **Arrows that are easier to hit.** With the pointer, a click just beside the small arrow of a setting opened its list. Now it steps
+- **A new PC logo,** solid like the logos of the other devices
 - **The clock** says 6:44 PM instead of 06:44 PM. A 24-hour clock stays as it was
 
 ### Tested
@@ -78,7 +79,7 @@ cd webos-quick-menu-fork-main && sh install.sh
 
 `sh install.sh` alone installs only the menu. If you use the other parts as well, name them as described [below](#webos-26-with-ssh).
 
-Made with help from Claude, an AI assistant. The scene behind the menu is a photo from [Unsplash](https://unsplash.com/license).
+Made with help from Claude, an AI assistant. The PC logo is *Desktop Tower* from [Phosphor Icons](https://phosphoricons.com), under the MIT License. The scene behind the menu is a photo from [Unsplash](https://unsplash.com/license).
 
 ---
 

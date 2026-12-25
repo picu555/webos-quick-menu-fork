@@ -7,7 +7,7 @@ window.MENU_CONFIG = {
     ps5: { name: 'PlayStation 5', logo: 'logos/ps5.svg', tone: 'blue', h: 48, match: /playstation|\bps[345]\b/i },
     'switch': { name: 'Nintendo Switch', logo: 'logos/switch.svg', tone: 'red', h: 44, match: /nintendo|\bswitch ?\d?\b/i },
     mac: { name: 'Mac', logo: 'logos/mac.svg', tone: 'silver', h: 46, match: /\bi?mac(book)?\b/i },
-    pc: { name: 'PC', logo: 'logos/pc.svg', tone: 'violet', h: 42, match: /\bpc\b|\bwindows\b/i }
+    pc: { name: 'PC', logo: 'logos/pc.svg', tone: 'violet', h: 46, match: /\bpc\b|\bwindows\b/i }
   },
   recognise: function (name) {
     var presets = this.presets;
