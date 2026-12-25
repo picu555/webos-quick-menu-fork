@@ -67,7 +67,7 @@
   /* ---- what is known about the TV: vals and desc by category and key ---- */
   var vals = {}, desc = {}, ctx = { input: '', signal: '', pictureMode: '', app: '' }, inputs = [], cards = {};
   // Settings that are not in the TV's settings service: this menu's own, and the network.
-  var local = { menu: function (k) { if (k === 'hue') { showTabs(); Hue.read(); } chosenLook(k); saveOwn(); if (k === 'tvInfo') readSystem(); if (k === 'weather') readWeather(); }, net: function (k, v) { Net.write(k, v); } };
+  var local = { menu: function (k) { if (k === 'hue') { showTabs(); Hue.read(); } chosenLook(k); saveOwn(); if (k === 'tvInfo') readSystem(); if (k === 'weather') readWeather(); }, net: function (k, v) { Net.write(k, v); }, sync: function (k, v) { Hue.tune(k, v); } };
   // Nothing is changed from a remembered value: every key has to be read since the menu opened, because the
   // input, or another remote, may have changed it. known: key -> the opening it was last read in.
   var known = {}, session = 0;
@@ -233,6 +233,7 @@
   var ACTS = {
     lights: { show: function () { return Hue && Hue.short(); }, press: function (s, row) { opener = row.el; openFull(PAGES.map(function (p) { return p.id; }).indexOf('lights'), false, true); } },
     hueState: { title: function () { return Hue ? Hue.trouble() : ''; }, show: function () { return Hue && Hue.trouble() ? '' : null; }, press: function (s, row) { Hue.mend(row); } },
+    syncMore: { title: function () { return Labels.name(Hue && Hue.more() ? 'syncLess' : 'syncMore'); }, show: function () { return Hue && Hue.canTune() ? '' : null; }, press: function () { Hue.more(true); } },
     hueForget: { show: function () { return Hue && Hue.linked() ? '' : null; }, press: function (s, row) { sure(row, 'hueForget', 'hueForgetNow', function () { closeList(); Hue.forget(); }); } },
     lookReset: { show: function () { return own.lookMode === 'each' && own.each[own.lookFor] ? '' : null; }, press: function () { delete own.each[own.lookFor]; redress(); saveOwn(); updateAll(); } },
     copyAll: { show: function () { return ''; }, press: function (s, row) {
@@ -280,7 +281,7 @@
       return Labels.help(label);
     };
     row.value = function () { var r = real(), v = (vals[spec.c] || {})[r.k]; return r.at === undefined ? v : (v || [])[r.at]; };
-    row.word = function (v) { return spec.k === 'lookFor' && v !== 'all' ? nameOf(v) : valueName(real().name || spec.k, v); };
+    row.word = function (v) { return spec.k === 'lookFor' && v !== 'all' ? nameOf(v) : spec.k === 'syncArea' ? Hue.area(v) : valueName(real().name || spec.k, v); };
     row.values = function () {
       var v = d.values.slice(), now = row.value();
       // The time that is left on a timer stands between the ones to choose from
@@ -770,14 +771,15 @@
   function makeSync() {
     var row = lampRow('lamp sync', ICON.sync.replace('class="icon"', 'class="icon tile"') + '<span class="name"></span><div class="ctl"><span class="note"></span><span class="pill"></span></div>', -1), q = row.el.querySelector.bind(row.el);
     row.label = function () { return Labels.name('hueSyncing'); };
-    row.help = function () { return Labels.help(Hue && Hue.syncing() ? 'syncOn' : 'syncOff'); };
+    row.help = function () { return Labels.help(!Hue ? 'syncOff' : Hue.starting() ? 'syncWait' : Hue.syncing() ? Hue.canTune() ? 'syncStop' : 'syncOn' : Hue.canTune() ? Hue.missed() ? 'syncMissed' : 'syncStart' : 'syncOff'); };
     row.update = function () {
       var on = !!Hue && Hue.syncing();
       row.el.hidden = row.el.parentNode.hidden = !(Hue && (on || Hue.hasApp())); row.el.classList.toggle('idle', !on);
-      text(q('.name'), row.label()); text(q('.note'), Labels.value('sync', on ? 'on' : 'off')); text(q('.pill'), Labels.name(on ? 'stop' : 'hueOpen'));
+      row.el.parentNode.classList.toggle('duo', !!Hue && Hue.canTune());
+      text(q('.name'), row.label()); text(q('.note'), Hue && Hue.starting() ? '' : Labels.value('sync', on ? 'on' : 'off')); text(q('.pill'), Labels.name(on ? 'stop' : !Hue || !Hue.canTune() ? 'hueOpen' : Hue.starting() ? 'starting' : 'begin'));
     };
     row.steps = function () { return false; };
-    row.press = function () { if (Hue.syncing()) Hue.stop(); else leaveTo(TV.syncApp); };
+    row.press = function () { if (Hue.syncing()) Hue.stop(); else if (Hue.canTune()) Hue.start(); else leaveTo(TV.syncApp); };
     return row;
   }
   /* Every color there is, for one room: a field with all colors, pale ones further down, then the whites, then the brightness.
@@ -861,7 +863,7 @@
     var rows = p.rows.map(function (s) {
       var r = s.sync ? makeSync() : s.lamp !== undefined ? makeLamp(s.lamp) : s.tint !== undefined ? makeTint(s.tint) : makeRow(s, s.act === 'hueForget' ? 'unlink' : '');
       if (s.sync || s.lamp !== undefined) { card = el('room'); card.hidden = true; scroll.appendChild(card); }   // a room and its colors are one card
-      (s.sync || s.lamp !== undefined || s.tint !== undefined ? card : scroll).appendChild(r.el);
+      (s.sync || s.c === 'sync' || s.act === 'syncMore' || s.lamp !== undefined || s.tint !== undefined ? card : scroll).appendChild(r.el);
       return r;
     });
     fullArea.appendChild(v);
@@ -1423,7 +1425,7 @@
     return { xy: xy, near: near, css: function (h, s) { return 'rgb(' + rgb(h, s).map(function (v) { return Math.round(v * 255); }).join(',') + ')'; } };
   })();
   var Hue = (function () {
-    var now = seen.hue || {}, wrong = '', touched = {}, timer = 0, reading = false;
+    var now = seen.hue || {}, wrong = '', touched = {}, timer = 0, reading = false, sync = seen.tuned || {}, askedAt = 0, asking = false, begun = 0, miss = false, open = false, want = {}, sending = false;
     now.rooms = now.rooms || [];
     function on() { return own.hue === 'on' && TV.canHue; }
     function onPage() { return opened && mode === 'full' && PAGES[current].id === 'lights'; }
@@ -1440,16 +1442,59 @@
       var was = {}; wrong = '';
       now.rooms.forEach(function (r) { was[r.id] = r; });
       now = { linked: !!s.linked, sync: s.sync || '', rooms: (s.rooms || []).slice(0, 20).map(function (r) { var mine = Date.now() - (touched[r.id] || 0) < 2500 && was[r.id]; if (mine) mine.lost = r.lost; return mine || r; }) };   // what was changed a moment ago is truer than what the bridge says
-      seen.hue = now; updateAll();
+      seen.hue = now; spread(); updateAll();
     }
     function failed(e) { wrong = e.why === 'refused' || e.why === 'unlinked' ? 'refused' : 'gone'; if (wrong === 'refused') now = { linked: false, rooms: [], sync: '' }; updateAll(); }
     function read() {
       clearTimeout(timer);
       if (!on() || reading) return Promise.resolve();
       reading = true;
-      TV.appTitle(TV.syncApp).then(function (t) { return !!t; }, function () { return false; }).then(function (is) { if (seen.syncApp !== is) { seen.syncApp = is; updateAll(); } });
+      TV.appTitle(TV.syncApp).then(function (t) { return !!t; }, function () { return false; }).then(function (is) { if (seen.syncApp !== is) { seen.syncApp = is; spread(); updateAll(); } });
+      if (onPage() && now.linked) readTuned();
       return TV.hue({ do: 'look' }).then(take, failed).then(function () { reading = false; if (onPage()) timer = setTimeout(function () { if (onPage()) read(); }, 2500); });
     }
+    /* What Hue Sync is set to, and starting it: through Glasshouse, see tools/hue.js. Asked for less often than the lights. */
+    function offered() { return on() && !!now.linked && !!sync.can && !!(seen.syncApp || now.sync); }
+    function spread() {
+      var s = sync.set || {}, back = String(s.mode) === '1' ? 'games' : 'video', v = {}, d = {}, there = offered();
+      function has(k, value, what, more) { if (value === undefined) return; v[k] = value; d[k] = what; what.visible = there && (!more || open); }
+      function flip(x) { return x === undefined ? x : x ? 'on' : 'off'; }
+      has('syncMode', s.mode === undefined ? s.mode : String(s.mode), choice(['0', '1']));
+      has('syncLevel', s.level, { active: true, min: 0, max: 100 });
+      has('syncPower', s.power, choice([0, 1, 2, 3]));
+      has('syncBack', flip(s[back]), choice(['on', 'off']), true);
+      if ((s.areas || []).length > 1) has('syncArea', s.area, choice(s.areas.map(function (a) { return a.id; })), true);
+      has('syncAuto', flip(s.auto), choice(['on', 'off']), true);
+      vals.sync = v; desc.sync = d;
+    }
+    function heard(r) { if (sending) return; sync = seen.tuned = { can: !!r.can, set: r.set || {} }; spread(); updateAll(); }
+    function readTuned() {
+      if (asking || sending || Date.now() - askedAt < 6000) return;
+      asking = true;
+      TV.hue({ do: 'tuned' }).then(heard, function () {}).then(function () { asking = false; askedAt = Date.now(); });
+    }
+    // One at a time, and of each only the last value: Hue Sync needs about a second for one.
+    function send() {
+      var k = Object.keys(want)[0], v = want[k], left;
+      if (k === undefined) return;
+      delete want[k]; sending = true;
+      TV.hue({ do: 'tune', key: k, value: v }).catch(function () { return TV.hue({ do: 'tuned' }); }).then(function (r) { left = r; }, function () {}).then(function () { sending = false; if (Object.keys(want).length) send(); else if (left) heard(left); });
+    }
+    function tune(k, v) {
+      var s = sync.set, key = { syncMode: 'mode', syncLevel: 'level', syncPower: 'power', syncArea: 'area', syncAuto: 'auto', syncBack: String(s.mode) === '1' ? 'games' : 'video' }[k];
+      if (k === 'syncBack' || k === 'syncAuto') v = v === 'on';
+      s[key] = v; want[key] = v; spread();
+      if (!sending) send();
+    }
+    function start() {
+      if (begun) return;
+      var mine = begun = Date.now(); miss = false; updateAll();
+      function end(bad) { if (begun !== mine) return; begun = 0; miss = bad; updateAll(); }
+      TV.hue({ do: 'begin' }).then(function () {   // it runs: the bridge knows a moment later
+        (function look(n) { if (begun !== mine) return; if (now.sync || !n) return end(!now.sync); read().then(function () { setTimeout(function () { look(n - 1); }, 700); }); })(8);
+      }, function () { end(true); });
+    }
+    spread();
     function change(i, c) {
       var r = now.rooms[i], q;
       if (!r) return;
@@ -1461,6 +1506,9 @@
       TV.hue(q).then(function () { touched[r.id] = Date.now(); if (!c.bri && !c.tint) setTimeout(read, 2600); }, function (e) { touched[r.id] = 0; if (e.why === 'refused') failed(e); else read(); });   // it did not do it: show what is true
     }
     return {
+      tune: tune, start: start, canTune: offered, starting: function () { return !!begun; }, missed: function () { return miss; },
+      more: function (flip) { if (flip) { open = !open; spread(); updateAll(); } return open; },
+      area: function (id) { return ((sync.set.areas || []).filter(function (a) { return a.id === id; })[0] || {}).name || ''; },
       read: read, change: change, linked: function () { return on() && now.linked; }, syncing: function () { return on() && now.linked && !!now.sync; }, hasApp: function () { return on() && now.linked && !!seen.syncApp; },
       room: function (i) {
         var r = on() && now.linked && now.rooms[i];

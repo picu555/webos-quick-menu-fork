@@ -112,7 +112,11 @@ svg{flex:none;display:block}
 .lamp .note{white-space:nowrap}
 .lamp .switch{margin-left:16px}
 .pill{margin-left:18px;padding:0 20px;font-size:20px;line-height:40px;border-radius:21px;border:1.5px solid var(--dim);color:var(--fg);white-space:nowrap}
-.here .pill{border-color:var(--fg);background:var(--fg);color:var(--pillText)}
+/* What Hue Sync is set to stands under its name */
+#full .sync~.row{padding-left:58px}
+#full.mini .sync~.row{padding:0 16px 0 52px}
+.mini .sync~.row .track{width:108px}
+.room .sync.focus .pill{border-color:var(--fg);background:var(--fg);color:var(--pillText)}
 .num:empty{display:none}
 #full .tint{height:54px;padding:0 18px}
 .tint .name{display:none}

@@ -70,6 +70,12 @@
     else if (o.do === 'look') r = { linked: false };
     else if (o.do === 'set') { if (h.sync && x.sync) r = {}; else if (x.stubborn) r = { error: 'not' }; else { x.on = o.on; if (o.bri) x.bri = o.bri; if (o.ct) { x.ct = o.ct; x.xy = null; } if (o.xy) { x.xy = o.xy; x.ct = 0; } } }
     else if (o.do === 'stop') { h.sync = ''; h.rooms.forEach(function (y) { if (y.sync) y.on = false; }); }
+    // With Glasshouse: h.tuned holds what Hue Sync is set to, h.lazy is one that does not start
+    else if (o.do === 'tuned' || o.do === 'tune' || o.do === 'begin') {
+      if (o.do === 'tune' && !h.stuck) h.tuned[o.key] = o.value;
+      if (o.do === 'begin') { if (h.lazy) r = { error: 'not' }; else h.sync = 's1'; }
+      else r = h.tuned ? { can: true, on: !!h.sync, set: h.tuned } : { can: false };
+    }
     else if (o.do === 'forget') h.linked = h.pressed = false;
     return new Promise(function (ok) { r = JSON.parse(JSON.stringify(r)); setTimeout(function () { ok(r); }, 40); });
   };

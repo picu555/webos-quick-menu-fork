@@ -13,10 +13,20 @@ Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many ar
 
 - **One card for each room:** its switch, its brightness and its colors together. OK turns it on or off, left and right make it darker or brighter. With the pointer, click the switch, the slider or a color
 - **Every color:** the last dot opens a field with all of them, a bar for the whites and one for the brightness. The light follows while you move. Lamps that can only be dimmed get no colors
-- **Hue Sync:** if its app is on the TV, or something is syncing, a card says whether it is on. One press stops it, and its lights go off. When it is off, one press opens the Hue Sync app, because that app is the only one that can start it or change its settings. Without Hue Sync there is no such card
+- **Hue Sync:** if its app is on the TV, a card says whether it is on, and one press stops it. With [Glasshouse](https://github.com/rorygallagher2024/glasshouse) on the TV you can also start it and change it, see [below](#hue-sync). Without Glasshouse one press opens the Hue Sync app instead
 - **No power:** a room the bridge cannot reach says so, for example when its wall switch is off. The menu asks every few seconds, but the bridge itself can take longer to notice. OK on such a room tries it again
 - **Set up once:** turn on *Hue lights* in the gear, under *This menu*, open *Lights*, choose *Connect your Hue Bridge* and press the round button on the bridge. *Disconnect the Hue Bridge* is a button at the bottom of the page, and asks first
 - **Made for** the white square Hue Bridge and the Bridge Pro, on webOS 26. The TV talks to the bridge directly at home; only finding it may ask Hue's own list of bridges. The key stays on the TV, readable by root alone
+
+### Hue Sync
+
+If you have the Hue Sync app and Glasshouse on the TV, *Lights* starts and stops Hue Sync and changes it, without leaving what you watch.
+
+<img src="docs/fork/hue-sync.jpg" width="620" alt="Hue Sync in the Lights page, and with all its settings">
+
+- **Right there:** video or game mode, brightness and intensity. *More settings* has the background light, the area, and whether it starts by itself
+- **Glasshouse does it.** The Hue Sync app only listens to itself, and Glasshouse has a control for it. The menu asks Glasshouse, so its controls have to be switched on, as they are by default
+- Starting can take about ten seconds. If it does not start, the menu says so
 
 ### Weather
 
@@ -39,7 +49,7 @@ If you have [Glasshouse](https://github.com/rorygallagher2024/glasshouse) on the
 
 ### Tested
 
-On a real LG C6 with webOS 26 and a white Hue Bridge, and with the project's simulated TV. So far that is one TV and one bridge: the Bridge Pro has only been simulated. Lights still needs testing by other people, with other TVs and lamps.
+On a real LG C6 with webOS 26 and a white Hue Bridge, and with the project's simulated TV. So far that is one TV and one bridge: the Bridge Pro has only been simulated. The Hue Sync settings have not been tried on a real TV from this menu yet. Lights still needs testing by other people, with other TVs and lamps.
 
 ### The earlier version
 
