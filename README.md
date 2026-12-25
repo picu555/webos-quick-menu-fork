@@ -39,7 +39,7 @@ If you have [Glasshouse](https://github.com/rorygallagher2024/glasshouse) on the
 
 ### Tested
 
-On a real LG C6 with webOS 26 and a white Hue Bridge, and with the project's simulated TV. So far that is one TV and one bridge: the Bridge Pro has only been simulated. If you try Lights on something else, please [say how it went](https://github.com/picu555/webos-quick-menu-fork/issues).
+On a real LG C6 with webOS 26 and a white Hue Bridge, and with the project's simulated TV. So far that is one TV and one bridge: the Bridge Pro has only been simulated. Lights still needs testing by other people, with other TVs and lamps.
 
 ### The earlier version
 
