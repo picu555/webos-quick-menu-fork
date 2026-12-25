@@ -403,8 +403,10 @@
       whenKnown(row, function () { if (kind === 'switch') row.toggle(); else if (kind === 'choice') openList(row); });
     };
     row.point = function (e) {   // pointer click
-      if (kind && kind !== 'switch' && parts.prev.contains(e.target)) row.nudge(-1);
-      else if (kind && kind !== 'switch' && parts.next.contains(e.target)) row.nudge(1);
+      // The arrows are small: a click next to one is meant for it. Not on the slider, which has its own place.
+      function on(x) { var a = x.getBoundingClientRect(); return e.clientX >= a.left - (x === parts.prev || kind === 'choice' ? 22 : 10) && e.clientX <= a.right + (x === parts.next ? 26 : kind === 'choice' ? 14 : 10); }
+      if (kind && kind !== 'switch' && on(parts.prev)) row.nudge(-1);
+      else if (kind && kind !== 'switch' && on(parts.next)) row.nudge(1);
       else if (kind === 'number') {
         var b = parts.track.getBoundingClientRect();
         if (e.clientX >= b.left - 12 && e.clientX <= b.right + 12)
