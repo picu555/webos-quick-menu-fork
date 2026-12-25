@@ -79,6 +79,17 @@
 .theme-glass .room .row.focus .ctl{color:var(--fg)}
 .theme-glass .room .focus .track{background:var(--groove)}
 .theme-glass .room .focus .fill{background:var(--bar)}
+.theme-glass .cell{box-shadow:none!important;background-color:var(--plate)}
+.theme-glass .tiled .cell.lit{background-color:rgba(var(--lit),.3)}
+.theme-glass .tiled .cell.focus{box-shadow:inset 0 0 0 4px var(--pick)!important}
+.theme-glass .listed .cell.focus{background-color:var(--pick);color:var(--picked)}
+.theme-glass .listed .cell.focus .note,.theme-glass .listed .cell.focus .pic{color:inherit}
+.theme-glass .flick.focus{box-shadow:0 0 0 3px var(--pick)}
+.theme-glass .seg.focus .ctl i.on{background:var(--pick);color:var(--picked)}
+.style-light .seg .ctl i.on{background:#fff}
+.style-light .cell.lit .pic{color:inherit}
+.theme-glass.style-light .tiled .cell.lit{background-color:rgba(var(--lit),.55)}
+.theme-glass.style-fade .cell:not(.focus):not(.lit){background-color:transparent}
 .theme-glass .sync.focus .pill{border-color:var(--pick);background:var(--pick);color:var(--picked)}
 .theme-glass #full .act-hueForget{border:2px solid var(--edge);border-radius:28px;background:none}
 .style-light #full .act-hueForget{border-color:rgba(23,24,28,.45)}

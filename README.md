@@ -7,15 +7,16 @@
 
 ### Lights
 
-Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many are on, and one press opens them, as narrow as the lists of Picture and Sound. They are a page of the full panel as well. It works in every theme.
+Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many are on, and one press opens them. They are a page of the full panel as well. It works in every theme.
 
-![The quick menu, the rooms, and all colors for one of them](docs/fork/lights.jpg)
+![Lights as tiles, with Hue Sync running, and as a list](docs/fork/lights.jpg)
 
-- **One card for each room:** its switch, its brightness and its colors together. OK turns it on or off, left and right make it darker or brighter. With the pointer, click the switch, the slider or a color
+- **Two layouts:** *Tiles* glow in the color of their light, with one box below for the room you are on. *List* suits many rooms: each has its switch in the list and a page of its own. Choose with *Lights layout* in the gear, under *This menu*
+- **On and off:** OK or a click on a tile. Hold OK for its brightness and color. With the pointer, rest on a tile and the box follows
 - **Every color:** the last dot opens a field with all of them, a bar for the whites and one for the brightness. The light follows while you move. Lamps that can only be dimmed get no colors
 - **Hue Sync:** if its app is on the TV, a card says whether it is on, and one press stops it. With [Glasshouse](https://github.com/rorygallagher2024/glasshouse) on the TV you can also start it and change it, see [below](#hue-sync). Without Glasshouse one press opens the Hue Sync app instead
 - **No power:** a room the bridge cannot reach says so, for example when its wall switch is off. The menu asks every few seconds, but the bridge itself can take longer to notice. OK on such a room tries it again
-- **Set up once:** turn on *Hue lights* in the gear, under *This menu*, open *Lights*, choose *Connect your Hue Bridge* and press the round button on the bridge. *Disconnect the Hue Bridge* is a button at the bottom of the page, and asks first
+- **Set up once:** turn on *Hue lights* in the gear, under *This menu*, open *Lights*, choose *Connect your Hue Bridge* and press the round button on the bridge. *Disconnect the Hue Bridge* is a button at the bottom of the Lights page in the gear, and asks first
 - **Made for** the white square Hue Bridge and the Bridge Pro, on webOS 26. The TV talks to the bridge directly at home; only finding it may ask Hue's own list of bridges. The key stays on the TV, readable by root alone
 
 ### Hue Sync
@@ -45,6 +46,7 @@ If you have [Glasshouse](https://github.com/rorygallagher2024/glasshouse) on the
 - **Back in one press.** Back returns to the quick menu in one press from what you opened there, and from any page with the pointer. It used to take two or three
 - **A smoother opening.** The menu no longer fades in, which could make the TV stall for a moment
 - **The theme has its own page** in the gear, *Theme*, just above *This menu*: theme, style, color, transparency, position, and a look for each input
+- **Arrows that are easier to hit.** With the pointer, a click just beside the small arrow of a setting opened its list. Now it steps
 - **The clock** says 6:44 PM instead of 06:44 PM. A 24-hour clock stays as it was
 
 ### Tested

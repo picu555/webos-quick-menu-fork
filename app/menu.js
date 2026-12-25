@@ -67,7 +67,7 @@
   /* ---- what is known about the TV: vals and desc by category and key ---- */
   var vals = {}, desc = {}, ctx = { input: '', signal: '', pictureMode: '', app: '' }, inputs = [], cards = {};
   // Settings that are not in the TV's settings service: this menu's own, and the network.
-  var local = { menu: function (k) { if (k === 'hue') { showTabs(); Hue.read(); } chosenLook(k); saveOwn(); if (k === 'tvInfo') readSystem(); if (k === 'weather') readWeather(); }, net: function (k, v) { Net.write(k, v); }, sync: function (k, v) { Hue.tune(k, v); } };
+  var local = { menu: function (k) { if (k === 'hue') { showTabs(); Hue.read(); } if (k === 'hue' || k === 'lampLook') offerLamps(); chosenLook(k); saveOwn(); if (k === 'tvInfo') readSystem(); if (k === 'weather') readWeather(); }, net: function (k, v) { Net.write(k, v); }, sync: function (k, v) { Hue.tune(k, v); } };
   // Nothing is changed from a remembered value: every key has to be read since the menu opened, because the
   // input, or another remote, may have changed it. known: key -> the opening it was last read in.
   var known = {}, session = 0;
@@ -138,7 +138,7 @@
   }
 
   /* This menu's own settings go through the same rows as the TV's. */
-  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', tvInfo: 'off', weather: 'under', hue: 'off', theme: 'black', themeStyle: '', themeColor: '', side: 'left', attached: 'off', lookMode: 'same', pins: [] };
+  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', tvInfo: 'off', weather: 'under', hue: 'off', lampLook: 'tiles', theme: 'black', themeStyle: '', themeColor: '', side: 'left', attached: 'off', lookMode: 'same', pins: [] };
   var first = Object.assign({}, own);
   Object.assign(own, recollect('quickMenu'));
   /* From the first version of the Glass theme, which had other names for the same things. Its Side panel is Solid at the edge. */
@@ -209,9 +209,10 @@
   // What is kept is always the look for everything: which input was on last does not matter.
   function kept() { return Object.assign({}, own, own.all, { lookFor: 'all' }); }
   vals.menu = own;
-  desc.menu = { menuBrightness: { visible: true, active: true, min: 30, max: 100 }, brightnessStep: choice(['1', '2', '5', '10']), language: choice(['auto', 'de', 'en', 'pt']), shrink: choice(['on', 'off']), tvInfo: choice(['on', 'off']), weather: choice(['off', 'under', 'beside', 'line']), hue: choice(['on', 'off']),
+  desc.menu = { menuBrightness: { visible: true, active: true, min: 30, max: 100 }, brightnessStep: choice(['1', '2', '5', '10']), language: choice(['auto', 'de', 'en', 'pt']), shrink: choice(['on', 'off']), tvInfo: choice(['on', 'off']), weather: choice(['off', 'under', 'beside', 'line']), hue: choice(['on', 'off']), lampLook: choice(['tiles', 'list']),
     theme: choice(Themes.list.map(function (t) { return t.id; })), themeStyle: choice([]), themeColor: choice([]), transparency: { visible: true, active: true, min: 0, max: 100 }, blur: { active: true, min: 0, max: 100 }, bend: { active: true, min: 0, max: 100 }, side: choice(['left', 'right']), attached: choice(['on', 'off']) };
-  desc.menu.hue.visible = !!TV.canHue;
+  function offerLamps() { desc.menu.lampLook.visible = !!TV.canHue && own.hue === 'on'; }
+  desc.menu.hue.visible = !!TV.canHue; offerLamps();
   Themes.below = function () { return { video: /hdmi/.test(ctx.app), hdr: !!live.video && rangeName((live.video.videoInfo || {}).hdrType) !== 'SDR' }; };
   function applyOwn() {
     var k = own.menuBrightness / 100, root = document.documentElement.style, is = Themes.apply(own, tone()), ink = is.ink || [[236, 231, 223], [168, 164, 158], [119, 115, 109]];
@@ -233,8 +234,8 @@
   var ACTS = {
     lights: { show: function () { return Hue && Hue.short(); }, press: function (s, row) { opener = row.el; openFull(PAGES.map(function (p) { return p.id; }).indexOf('lights'), false, true); } },
     hueState: { title: function () { return Hue ? Hue.trouble() : ''; }, show: function () { return Hue && Hue.trouble() ? '' : null; }, press: function (s, row) { Hue.mend(row); } },
-    syncMore: { title: function () { return Labels.name(Hue && Hue.more() ? 'syncLess' : 'syncMore'); }, show: function () { return Hue && Hue.canTune() ? '' : null; }, press: function () { Hue.more(true); } },
-    hueForget: { show: function () { return Hue && Hue.linked() ? '' : null; }, press: function (s, row) { sure(row, 'hueForget', 'hueForgetNow', function () { closeList(); Hue.forget(); }); } },
+    syncMore: { title: function () { return Labels.name(Hue && Hue.more() ? 'syncLess' : 'syncMore'); }, show: function () { return Hue && Hue.canTune() && lamps.pick === 'sync' && !listed() ? '' : null; }, press: function () { Hue.more(true); } },
+    hueForget: { show: function () { return Hue && Hue.linked() && !lamps.inside && !full.classList.contains('mini') ? '' : null; }, press: function (s, row) { sure(row, 'hueForget', 'hueForgetNow', function () { closeList(); Hue.forget(); }); } },
     lookReset: { show: function () { return own.lookMode === 'each' && own.each[own.lookFor] ? '' : null; }, press: function () { delete own.each[own.lookFor]; redress(); saveOwn(); updateAll(); } },
     copyAll: { show: function () { return ''; }, press: function (s, row) {
       sure(row, 'copyAll', 'copyNow', function () { closeList(); TV.set('picture', 'applyToAllInput', 'picture').catch(function () {}); });
@@ -265,7 +266,7 @@
   function specId(s) { return s.c + '.' + s.k; }
   function makeRow(spec, iconName) {
     var info = spec.act && ACTS[spec.act];
-    var row = { spec: spec, el: el('item row' + (spec.big ? ' big' : '') + (spec.gap ? ' gap' : '') + (spec.act ? ' act act-' + spec.act : ''), (iconName ? ICON[iconName] : '') + '<span class="name"></span><div class="ctl"></div>') };
+    var row = { spec: spec, el: el('item row' + (spec.big ? ' big' : '') + (spec.gap ? ' gap' : '') + (spec.act ? ' act act-' + spec.act : '') + (spec.seg ? ' seg' : '') + (spec.wide ? ' wide' : ''), (iconName ? ICON[iconName] : '') + '<span class="name"></span><div class="ctl"></div>') };
     var name = row.el.querySelector('.name'), ctl = row.el.querySelector('.ctl'), kind = null, d, parts = {};
     var label = spec.name || spec.k || spec.act;
     row.el.row = row;
@@ -291,6 +292,7 @@
     };
 
     function build(k) {
+      if (k === 'seg') { kind = k; ctl.shown = ''; return; }   // its values side by side: a click takes one, no arrows and no list
       kind = k; ctl.innerHTML = ''; parts = {};
       var inner = k === 'number' ? '<div class="track"><div class="fill"></div></div><span class="num"></span>'
         : k === 'switch' ? '<span class="value"></span><div class="switch"><div class="knob"></div></div>' : '<span class="value"></span>';
@@ -323,7 +325,14 @@
       row.el.classList.toggle('off', !d.active);
       row.el.classList.toggle('pinned', !spec.quick && own.pins.indexOf(specId(spec)) >= 0);
       var k = d.max !== undefined ? 'number' : d.values.length === 2 && d.values.every(function (x) { return /^(on|off|true|false)$/.test(String(x)); }) ? 'switch' : 'choice';
+      if (spec.seg) k = 'seg';
       if (k !== kind) build(k);
+      if (k === 'seg') {
+        var words = row.values().map(function (x) { return row.word(x); }), key = words.join('|');
+        if (ctl.shown !== key) { ctl.shown = key; ctl.innerHTML = ''; words.forEach(function (w) { var e = document.createElement('i'); e.textContent = w; ctl.appendChild(e); }); }
+        [].forEach.call(ctl.children, function (e, n) { e.classList.toggle('on', row.values()[n] === v); });
+        return;
+      }
       if (k === 'number') {
         text(parts.num, String(v)); ends(Number(v) <= d.min, Number(v) >= d.max);
         parts.fill.style.transform = 'scaleX(' + (d.min < 0 ? Number(v) / d.max : (Number(v) - d.min) / (d.max - d.min)) + ')';
@@ -379,10 +388,10 @@
     };
     // Left and right. A long press on a long range picks up speed.
     var run = 0, last = 0, dir = 0;
-    row.steps = function () { return kind === 'number' || kind === 'choice'; };
+    row.steps = function () { return kind === 'number' || kind === 'choice' || kind === 'seg'; };
     if (spec.k) row.nudge = function (by) { whenKnown(row, function () { nudge(by); }); };
     function nudge(by) {
-      if (kind === 'choice') {
+      if (kind === 'choice' || kind === 'seg') {
         var list = row.values(), i = list.indexOf(row.value()) + by;
         if (list[i] !== undefined) row.write(list[i]);
         return;
@@ -400,9 +409,10 @@
       if (spec.press) return spec.press();
       if (info) return info.press && info.press(spec, row);
       if (spec.launch) return leaveTo(spec.launch);
-      whenKnown(row, function () { if (kind === 'switch') row.toggle(); else if (kind === 'choice') openList(row); });
+      whenKnown(row, function () { if (kind === 'switch') row.toggle(); else if (kind === 'seg') { var l = row.values(); row.write(l[(l.indexOf(row.value()) + 1) % l.length]); } else if (kind === 'choice') openList(row); });
     };
     row.point = function (e) {   // pointer click
+      if (kind === 'seg') { var n = [].indexOf.call(ctl.children, e.target); if (n >= 0) row.write(row.values()[n]); return; }
       // The arrows are small: a click next to one is meant for it. Not on the slider, which has its own place.
       function on(x) { var a = x.getBoundingClientRect(); return e.clientX >= a.left - (x === parts.prev || kind === 'choice' ? 22 : 10) && e.clientX <= a.right + (x === parts.next ? 26 : kind === 'choice' ? 14 : 10); }
       if (kind && kind !== 'switch' && on(parts.prev)) row.nudge(-1);
@@ -740,15 +750,72 @@
     return row;
   }
   function inside(e, x) { var b = e.getBoundingClientRect(); return x.clientX >= b.left - 14 && x.clientX <= b.right + 14 && x.clientY >= b.top - 14 && x.clientY <= b.bottom + 14 && b.width ? Math.max(0, Math.min(1, (x.clientX - b.left) / b.width)) : -1; }
-  function makeLamp(i) {
-    var row = lampRow('lamp', icon('').replace('class="icon"', 'class="icon tile"') + '<span class="name"></span><div class="ctl"><span class="note"></span><span class="num"></span><div class="switch"><div class="knob"></div></div></div><div class="track"><div class="fill"></div></div>', i);
-    var q = row.el.querySelector.bind(row.el), pic = q('.icon'), track = q('.track');
+  /* The page has two looks: tiles, with one box below for the room that is selected, or a list, where each room and Hue Sync has a
+     page of its own. Both have the same rows; what differs is which of them show. pick: the room, or 'sync', whose rows they are. */
+  var lamps = { pick: 0, inside: false, timer: 0 }, NEXT = icon('<path d="M9.5 6l6 6-6 6"/>').replace('"icon"', '"icon next"');
+  function listed() { return own.lampLook === 'list'; }
+  function onLamps() { return mode === 'full' && PAGES[current].id === 'lights'; }
+  function shows(what) { return listed() ? lamps.inside && (lamps.pick === 'sync') === (what === 'sync') : (lamps.pick === 'sync') === (what === 'sync'); }
+  // With the pointer only where it rests: on the way down to the box it passes over other rooms.
+  function choose(p, wait) {
+    clearTimeout(lamps.timer);
+    if (p === lamps.pick || (p === 'sync' && !Hue.canTune())) return;
+    function go() { lamps.pick = p; Hue.spread(); updateAll(); }
+    if (wait) lamps.timer = setTimeout(function () { if (onLamps() && !list) go(); }, 300); else go();
+  }
+  function rowOf(f) { return pages[current].rows.filter(function (r) { return r.usable() && f(r); })[0]; }
+  function enterLamp(p) {   // the page of one, or in tiles the box
+    clearTimeout(lamps.timer);
+    lamps.pick = p; lamps.inside = listed(); Hue.spread(); updateAll();
+    var r = rowOf(function (r) { return lamps.inside || r.boxed; });
+    if (r) setFocus(r.el);
+  }
+  function leaveLamp() { lamps.inside = false; Hue.spread(); updateAll(); toCell(); }
+  function toCell() { var p = lamps.pick, r = rowOf(function (r) { return r.cell === p; }) || rowOf(function (r) { return r.sync; }) || usable(pages[current].rows)[0]; if (r) setFocus(r.el); }
+  function drawLamps() {   // what holds the rows goes with them
+    var p = pages[PAGES.map(function (x) { return x.id; }).indexOf('lights')], s = p.view.querySelector('.scroll'), n = p.rows.filter(function (r) { return typeof r.cell === 'number' && !r.el.hidden; }).length;
+    s.classList.toggle('listed', listed()); s.classList.toggle('tiled', !listed()); s.classList.toggle('many', n > 6);
+    full.classList.toggle('inside', lamps.inside && onLamps());
+    [].forEach.call(s.children, function (e) { if (!e.classList.contains('row')) e.hidden = ![].some.call(e.children, function (c) { return !c.hidden; }); });
+  }
+  function press(row, i) {
+    var r = Hue.room(i);
+    if (!r) return;
+    if (r.busy) return ask(row, Labels.name('hueSyncing'), Labels.help('lampSync'), Labels.name('hueStopNow'), function () { closeList(); Hue.stop(); });
+    Hue.change(i, { on: r.lost || !r.on });   // without power it asks the lamps to answer: the bridge finds out sooner that they are back
+  }
+  // A room, or Hue Sync, as a tile or as a line of the list, which has the switch as a place of its own.
+  function makeCell(i) {
+    var row = lampRow('cell', icon('').replace('"icon"', '"icon pic"') + '<span class="name"></span><span class="note"></span><div class="item flick"><div class="switch"><div class="knob"></div></div></div>' + NEXT, i), q = row.el.querySelector.bind(row.el), pic = q('.pic'), flick = q('.flick');
+    row.el.classList.remove('row');
+    row.cell = i; flick.of = row; flick.press = function () { choose(i); press(row, i); };
     function x() { return Hue && Hue.room(i); }
+    row.label = function () { return i === 'sync' ? Labels.name('hueSyncing') : (x() || {}).name || ''; };
+    row.help = function () { var r = x() || {}; return Labels.help(i === 'sync' ? 'cellSync' : r.busy ? 'lampSync' : r.lost ? 'lampLost' : listed() ? focus === flick ? 'lampSwitch' : 'cellOpen' : 'cellTile'); };
+    row.update = function () {
+      var r = i === 'sync' ? listed() && Hue && (Hue.syncing() || Hue.hasApp()) && { sync: true, on: Hue.syncing(), icon: '<circle cx="12" cy="12" r="2.200"/><path d="M12 4.500a7.500 7.500 0 017.300 9M17 17.600A7.500 7.500 0 015 14.700M4.700 10.500A7.500 7.500 0 018.500 5.400"/>' } : x(), c;
+      row.el.hidden = !r || lamps.inside;
+      if (!r) return;
+      text(q('.name'), row.label()); text(q('.note'), r.sync ? Labels.value('sync', r.on ? 'on' : 'off') : r.busy ? Labels.name('hueSyncing') : r.lost ? Labels.name('lampLost') : r.on ? r.dim ? r.bri + '%' : Labels.value('', 'on') : listed() ? '' : Labels.value('', 'off'));
+      if (pic.look !== r.icon) { pic.look = r.icon; pic.innerHTML = r.icon; }
+      c = r.sync || r.lost ? '' : r.busy ? '143,176,255' : r.on ? Hue.glow(i) : '';
+      row.el.classList.toggle('lit', !!c); row.el.classList.toggle('dead', !!r.lost); if (c) row.el.style.setProperty('--lit', c);
+      flick.hidden = !!(r.sync || r.busy || r.lost); q('.switch').classList.toggle('on', !!r.on);
+    };
+    row.steps = function () { return false; };
+    row.press = function () { if (listed()) enterLamp(i); else { choose(i); press(row, i); } };
+    row.hold = function () { enterLamp(i); };
+    return row;
+  }
+  function makeLamp() {
+    var row = lampRow('lamp', icon('').replace('class="icon"', 'class="icon tile"') + '<span class="name"></span><div class="ctl"><span class="note"></span><span class="num"></span><div class="switch"><div class="knob"></div></div></div><div class="track"><div class="fill"></div></div>', 'lamp');
+    var q = row.el.querySelector.bind(row.el), pic = q('.icon'), track = q('.track');
+    function x() { return Hue && shows('room') ? Hue.room(lamps.pick) : null; }
     row.label = function () { return (x() || {}).name || ''; };
     row.help = function () { var r = x() || {}; return Labels.help(r.busy ? 'lampSync' : r.lost ? 'lampLost' : !r.on ? 'lampOff' : !r.dim ? 'lampSwitch' : r.tints.length ? 'lampTint' : 'lamp'); };
     row.update = function () {
       var r = x();
-      row.el.hidden = row.el.parentNode.hidden = !r;
+      row.el.hidden = !r;
       if (!r) return;
       var free = !r.busy && !r.lost, up = free && r.on && r.dim;
       text(q('.name'), r.name); text(q('.note'), r.busy ? Labels.name('hueSyncing') : r.lost ? Labels.name('lampLost') : ''); text(q('.num'), up ? r.bri + '%' : '');
@@ -757,15 +824,12 @@
       q('.switch').hidden = !free; q('.switch').classList.toggle('on', r.on); track.hidden = !up;
       q('.fill').style.transform = 'scaleX(' + r.bri / 100 + ')';
     };
+    row.boxed = true;
     row.steps = function () { var r = x(); return !!r && r.on && r.dim && !r.busy && !r.lost; };
-    row.nudge = function (by) { var r = x(); Hue.change(i, { bri: Math.max(1, Math.min(100, by > 0 && r.bri < 5 ? 5 : r.bri + by * 5)) }); };
-    row.press = function () {
-      var r = x();
-      if (r.busy) return ask(row, Labels.name('hueSyncing'), Labels.help('lampSync'), Labels.name('hueStopNow'), function () { closeList(); Hue.stop(); });
-      Hue.change(i, { on: r.lost || !r.on });   // without power it asks the lamps to answer: the bridge finds out sooner that they are back
-    };
+    row.nudge = function (by) { var r = x(); Hue.change(lamps.pick, { bri: Math.max(1, Math.min(100, by > 0 && r.bri < 5 ? 5 : r.bri + by * 5)) }); };
+    row.press = function () { press(row, lamps.pick); };
     // With the pointer: on the slider it is the brightness, anywhere else the switch.
-    row.point = function (e) { var at = row.steps() ? inside(track, e) : -1; if (at >= 0) Hue.change(i, { bri: Math.max(1, Math.round(at * 100)) }); else row.press(); };
+    row.point = function (e) { var at = row.steps() ? inside(track, e) : -1; if (at >= 0) Hue.change(lamps.pick, { bri: Math.max(1, Math.round(at * 100)) }); else row.press(); };
     return row;
   }
   /* Hue Sync: whether it runs, and one button. Stopping it is up to the bridge; starting it is up to its app, which takes orders
@@ -773,15 +837,16 @@
   function makeSync() {
     var row = lampRow('lamp sync', ICON.sync.replace('class="icon"', 'class="icon tile"') + '<span class="name"></span><div class="ctl"><span class="note"></span><span class="pill"></span></div>', -1), q = row.el.querySelector.bind(row.el);
     row.label = function () { return Labels.name('hueSyncing'); };
-    row.help = function () { return Labels.help(!Hue ? 'syncOff' : Hue.starting() ? 'syncWait' : Hue.syncing() ? Hue.canTune() ? 'syncStop' : 'syncOn' : Hue.canTune() ? Hue.missed() ? 'syncMissed' : 'syncStart' : 'syncOff'); };
+    row.help = function () { return Labels.help(!Hue ? 'syncOff' : Hue.starting() ? 'syncWait' : Hue.syncing() ? Hue.canTune() ? 'syncStop' : 'syncOn' : Hue.canTune() ? Hue.missed() ? 'syncMissed' : 'syncStart' : 'syncOff') + (!listed() && Hue && Hue.canTune() && !Hue.starting() ? ' ' + Labels.help('syncRight') : ''); };
     row.update = function () {
       var on = !!Hue && Hue.syncing();
-      row.el.hidden = row.el.parentNode.hidden = !(Hue && (on || Hue.hasApp())); row.el.classList.toggle('idle', !on);
-      row.el.parentNode.classList.toggle('duo', !!Hue && Hue.canTune());
+      row.el.hidden = !(Hue && (on || Hue.hasApp())) || (listed() && !shows('sync')); row.el.classList.toggle('idle', !on);
       text(q('.name'), row.label()); text(q('.note'), Hue && Hue.starting() ? '' : Labels.value('sync', on ? 'on' : 'off')); text(q('.pill'), Labels.name(on ? 'stop' : !Hue || !Hue.canTune() ? 'hueOpen' : Hue.starting() ? 'starting' : 'begin'));
     };
     row.steps = function () { return false; };
     row.press = function () { if (Hue.syncing()) Hue.stop(); else if (Hue.canTune()) Hue.start(); else leaveTo(TV.syncApp); };
+    row.sync = true;
+    row.hold = function () { if (Hue.canTune()) enterLamp('sync'); };
     return row;
   }
   /* Every color there is, for one room: a field with all colors, pale ones further down, then the whites, then the brightness.
@@ -821,9 +886,10 @@
     if (r.dim) light = shade('light2', Labels.name('lampBri'), function (dx) { if (!dx) return false; bri = Math.max(1, Math.min(100, bri + dx * pace() * 2)); level(); return true; }, function (x) { bri = Math.max(1, Math.round(x * 100)); level(); });
     draw(); setFocus(hue || !white ? field || white : white); drawHelp();
   }
-  function makeTint(i) {
-    var row = lampRow('tint', '<span class="name"></span><div class="dots"></div>', i), dots = row.el.lastChild, shown = '', more = false;   // more: on the last dot, which opens all colors. The light stays as it is
-    function x() { return Hue && Hue.room(i); }
+  function makeTint() {
+    var row = lampRow('tint', '<span class="name"></span><div class="dots"></div>', 'tint'), dots = row.el.lastChild, shown = '', more = false;   // more: on the last dot, which opens all colors. The light stays as it is
+    function x() { return Hue && shows('room') ? Hue.room(lamps.pick) : null; }
+    row.boxed = true;
     function at(r) { var n = r.tints.map(function (t) { return t.id; }).indexOf(r.tint); return more || n < 0 && (r.ct || r.xy) ? r.tints.length : n; }
     row.label = function () { return Labels.name('tint'); };
     row.help = function () { return row.el.firstChild.textContent + '. ' + Labels.help(more ? 'tintAll' : 'tint'); };
@@ -841,13 +907,13 @@
       var r = x(), l = r.tints, was = at(r), to = was < 0 ? (by > 0 ? 0 : l.length - 1) : was + by;
       if (to < 0 || to > l.length) return;
       more = to === l.length;
-      if (!more && l[to].id !== r.tint) Hue.change(i, { tint: l[to] }); else updateAll();
+      if (!more && l[to].id !== r.tint) Hue.change(lamps.pick, { tint: l[to] }); else updateAll();
     };
-    row.press = function () { more = false; row.update(); openPicker(row, i); };
+    row.press = function () { more = false; row.update(); openPicker(row, lamps.pick); };
     row.point = function (e) {
       var hit = [].filter.call(dots.children, function (d) { var b = d.getBoundingClientRect(); return e.clientX >= b.left - 5 && e.clientX <= b.right + 5; })[0], t = hit && x().tints[[].indexOf.call(dots.children, hit)];
       more = false;
-      if (t) Hue.change(i, { tint: t }); else row.press();
+      if (t) Hue.change(lamps.pick, { tint: t }); else row.press();
     };
     return row;
   }
@@ -860,12 +926,13 @@
     var v = el('view', '<div class="head"><span></span><span class="where"></span></div><div class="clip"><div class="scroll"></div></div>');
     v.hidden = true;
     v.classList.add('on-' + p.id);
-    if (p.id === 'lights') { v.firstChild.insertBefore(el('arrow', ICON.back), v.firstChild.lastChild); v.firstChild.press = function () { if (full.classList.contains('mini')) back(); }; }
+    if (p.id === 'lights') { v.firstChild.insertBefore(el('arrow', ICON.back), v.firstChild.lastChild); v.firstChild.press = function () { if (lamps.inside) leaveLamp(); else if (full.classList.contains('mini')) back(); }; }
     var scroll = v.querySelector('.scroll'), card;
     var rows = p.rows.map(function (s) {
-      var r = s.sync ? makeSync() : s.lamp !== undefined ? makeLamp(s.lamp) : s.tint !== undefined ? makeTint(s.tint) : makeRow(s, s.act === 'hueForget' ? 'unlink' : '');
-      if (s.sync || s.lamp !== undefined) { card = el('room'); card.hidden = true; scroll.appendChild(card); }   // a room and its colors are one card
-      (s.sync || s.c === 'sync' || s.act === 'syncMore' || s.lamp !== undefined || s.tint !== undefined ? card : scroll).appendChild(r.el);
+      var r = s.sync ? makeSync() : s.cell !== undefined ? makeCell(s.cell) : s.lamp ? makeLamp() : s.tint ? makeTint() : makeRow(s, s.act === 'hueForget' ? 'unlink' : '');
+      if (s.sync || s.cell === 'sync' || s.lamp || s.k === 'syncMode') { card = el(s.cell ? 'cells' : 'room' + (s.k ? ' duo sets' : '')); scroll.appendChild(card); }   // what belongs together is one card
+      if (s.c === 'sync' || s.act === 'syncMore') r.boxed = true;
+      (s.sync || s.cell !== undefined || s.lamp || s.tint || r.boxed ? card : scroll).appendChild(r.el);
       return r;
     });
     fullArea.appendChild(v);
@@ -875,11 +942,12 @@
   function showTabs() { tabs[PAGES.map(function (p) { return p.id; }).indexOf('lights')].hidden = own.hue !== 'on' || !TV.canHue; }
   showTabs();
   function showPage(i) {
+    lamps.inside = false; if (Hue) Hue.spread();
     pages[current].view.hidden = true; tabs[current].classList.remove('current');
     current = i;
     pageLook();
     pages[i].rows.forEach(function (r) { r.update(); });
-    pages[i].view.hidden = false; tabs[i].classList.add('current');
+    pages[i].view.hidden = false; tabs[i].classList.add('current'); drawLamps();
     drawHead();
     // Read again once the page is settled on, not for every page passed on the way.
     clearTimeout(pageTimer);
@@ -892,7 +960,7 @@
   }
   function drawHead() {
     var p = pages[current], h = p.view.firstChild;
-    text(h.firstChild, Labels.name(p.def.id));
+    text(h.querySelector('span'), p.def.id === 'lights' && lamps.inside ? lamps.pick === 'sync' ? Labels.name('hueSyncing') : (Hue.room(lamps.pick) || {}).name || '' : Labels.name(p.def.id));
     text(h.lastChild, p.def.id === 'network' ? Net.summary() : p.def.perInput ? inputName() + (ctx.signal ? ' · ' + ctx.signal : '') : '');
   }
   function enterPage() {
@@ -965,6 +1033,15 @@
   function layout() {
     if (list) return [].map.call(list.box.children, function (e) { return [e]; });
     function els(rows) { return usable(rows).map(function (r) { return [r.el]; }); }
+    if (onLamps() && zone !== 'rail') {   // tiles stand side by side, and in the list the switch beside its room
+      var lines = [], tiles = [], wide = full.classList.contains('mini') ? 2 : 3;
+      usable(pages[current].rows).forEach(function (r) {
+        var f = r.cell !== undefined && r.el.querySelector('.flick');
+        if (r.cell === undefined) lines.push([r.el]); else if (listed()) lines.push(f.hidden ? [r.el] : [r.el, f]);
+        else { if (tiles.length % wide === 0) lines.push([]); tiles.push(r); lines[lines.length - 1].push(r.el); }
+      });
+      return lines;
+    }
     if (mode === 'full') return zone === 'rail' ? tabs.filter(function (t) { return !t.hidden; }).map(function (t) { return [t]; }) : els(pages[current].rows);
     var c = [].slice.call(grid.children), out = [];
     var wide = main.classList.contains('compact') ? 4 : 2;
@@ -974,7 +1051,7 @@
   }
   function drawHelp() {
     if (mode !== 'full') return;
-    var r = list ? list.row : focus && focus.row, id = r && r.spec.k && specId(r.spec);
+    var r = list ? list.row : focus && (focus.row || focus.of), id = r && r.spec.k && specId(r.spec);
     var slow = !!r && !!r.slow && r.slow(list && focus ? focus.val : undefined);
     help.classList.toggle('warn', slow);
     text(help.firstChild, slow ? Labels.help('slowLook') : list && list.note !== undefined ? list.note : r ? r.help() : '');
@@ -990,14 +1067,17 @@
     if (mode === 'full' && !list && e.row) pages[current].at = e.row;
     drawTip(); drawCard();
     if ((e === wifi || e === gear) && opened) { full.hidden = false; readAll(); }   // so the full panel is ready the moment it opens
-    var s = e.parentNode;
-    if (s.classList.contains('room')) { s.classList.add('here'); e = s; s = s.parentNode; }   // the whole card comes into view
-    if (s.classList.contains('scroll')) {
-      var h = s.parentNode.clientHeight, y = s.y || 0, top = e.offsetTop - (e.offsetParent === s ? 0 : s.offsetTop), bottom = top + e.offsetHeight;
+    var s = e.parentNode, whole = e;
+    if (s.classList.contains('room')) { s.classList.add('here'); if (!s.classList.contains('sets')) whole = s; }   // the whole card comes into view
+    while (s && !s.classList.contains('scroll') && s !== bar && s !== document.body) s = s.parentNode;
+    if (s && s.classList.contains('scroll')) {
+      var h = s.parentNode.clientHeight, y = s.y || 0, from = s.getBoundingClientRect().top, at = whole.getBoundingClientRect(), top = Math.round(at.top - from), bottom = Math.round(at.bottom - from);
+      if (whole.offsetTop < 12) top = 0;
       if (top < y) y = top; else if (bottom > y + h) y = bottom - h;
       if (y !== s.y) { s.y = y; s.style.transform = 'translate3d(0,' + -y + 'px,0)'; }
     }
     drawHelp();
+    if (onLamps() && !list && !listed() && e.row) { if (e.row.cell !== undefined || e.row.sync) choose(e.row.sync ? 'sync' : e.row.cell, pointing); else clearTimeout(lamps.timer); }
   }
   // A row can stop applying while it is selected, for instance after a change of picture mode.
   function keepFocus() {
@@ -1014,6 +1094,8 @@
       if (list) { if (dx < 0) closeList(); return; }
       if (mode === 'full' && zone === 'rail') { if (dx > 0) enterPage(); return; }
       if (focus.row && focus.row.nudge && focus.row.steps()) return focus.row.nudge(dx);
+      if (onLamps() && r >= 0 && g[r][c + dx]) { column = c + dx; return setFocus(g[r][column]); }
+      if (onLamps() && dx > 0 && focus.row && focus.row.sync && !listed()) return focus.row.hold();   // to what it is set to
       if (mode === 'full') { if (dx < 0) toRail(); return; }
       var to = r >= 0 && g[r][c + dx];
       if (to) { column = r ? c + dx : to === gear ? 1 : 0; setFocus(to); }
@@ -1021,13 +1103,15 @@
     }
     if (!g.length) return;
     if (r > 0 && g[r].length > 1 || mode === 'full') column = c;   // not from the bar: coming back down lands where it left
+    if (dy < 0 && onLamps() && !listed() && focus.row && focus.row.boxed && g[r - 1] && !g[r - 1][0].row.boxed) return toCell();   // out of the box: to the room it is of
     var line = g[(r + dy + g.length) % g.length];   // past either end comes the other one
     setFocus(line.indexOf(gear) >= 0 ? gear : line[Math.min(column, line.length - 1)]);   // the bar is entered at the gear
     if (mode === 'full' && zone === 'rail' && !list) showPage(focus.index);
   }
-  function toRail() { if (full.classList.contains('mini')) return closeFull(); zone = 'rail'; setFocus(tabs[current]); }
+  function toRail() { if (onLamps() && lamps.inside) return leaveLamp(); if (full.classList.contains('mini')) return closeFull(); zone = 'rail'; setFocus(tabs[current]); }
   function back() {
     if (list) closeList();
+    else if (onLamps() && lamps.inside) leaveLamp();
     // With the pointer the icons are no step on the way: it would select the page again as soon as it moves a little.
     else if (mode === 'full') { if (zone === 'page' && !pointing && current !== straight) toRail(); else if (direct) close(); else closeFull(); }
     else close();
@@ -1101,6 +1185,7 @@
   function visibleRows() { return mode === 'full' ? pages[current].rows : quickRows; }
   function updateAll() {
     visibleRows().forEach(function (r) { r.update(); });   // the others are drawn when they come on screen
+    if (onLamps()) drawLamps();
     if (mode === 'full') drawHead(); else drawView();
     drawList(); keepFocus(); drawHelp();
   }
@@ -1459,7 +1544,7 @@
     function offered() { return on() && !!now.linked && !!sync.can && !!(seen.syncApp || now.sync); }
     function spread() {
       var s = sync.set || {}, back = String(s.mode) === '1' ? 'games' : 'video', v = {}, d = {}, there = offered();
-      function has(k, value, what, more) { if (value === undefined) return; v[k] = value; d[k] = what; what.visible = there && (!more || open); }
+      function has(k, value, what, more) { if (value === undefined) return; v[k] = value; d[k] = what; what.visible = there && shows('sync') && (!more || open || listed()); }
       function flip(x) { return x === undefined ? x : x ? 'on' : 'off'; }
       has('syncMode', s.mode === undefined ? s.mode : String(s.mode), choice(['0', '1']));
       has('syncLevel', s.level, { active: true, min: 0, max: 100 });
@@ -1469,7 +1554,7 @@
       has('syncAuto', flip(s.auto), choice(['on', 'off']), true);
       vals.sync = v; desc.sync = d;
     }
-    function heard(r) { if (sending) return; sync = seen.tuned = { can: !!r.can, set: r.set || {} }; spread(); updateAll(); }
+    function heard(r) { if (sending) return; sync = seen.tuned = { can: !!r.can, set: r.set || {} }; spread(); updateAll(); if (onLamps() && !list && !listed() && focus.row && focus.row.sync) choose('sync'); }
     function readTuned() {
       if (asking || sending || Date.now() - askedAt < 6000) return;
       asking = true;
@@ -1508,6 +1593,15 @@
       TV.hue(q).then(function () { touched[r.id] = Date.now(); if (!c.bri && !c.tint) setTimeout(read, 2600); }, function (e) { touched[r.id] = 0; if (e.why === 'refused') failed(e); else read(); });   // it did not do it: show what is true
     }
     return {
+      spread: spread,
+      // The color of its light, for its tile: r,g,b
+      glow: function (i) {
+        var r = now.rooms[i], t = nearest(r), c = r.xy && !t ? (Light.near(r.xy)) : null, m;
+        if (c) m = /(\d+)\D+(\d+)\D+(\d+)/.exec(Light.css(c.h, c.s));
+        if (m) return m.slice(1).join();
+        t = TINTS.filter(function (x) { return x.id === t; })[0] || TINTS[1];
+        return [1, 3, 5].map(function (n) { return parseInt(t.show.substr(n, 2), 16); }).join();
+      },
       tune: tune, start: start, canTune: offered, starting: function () { return !!begun; }, missed: function () { return miss; },
       more: function (flip) { if (flip) { open = !open; spread(); updateAll(); } return open; },
       area: function (id) { return ((sync.set.areas || []).filter(function (a) { return a.id === id; })[0] || {}).name || ''; },
@@ -1731,9 +1825,9 @@
 
   /* ---- remote and pointer ---- */
   var held = 0;   // a timer while OK is down, -1 once it was held long enough
-  function canHold(row) { return !!row && !list && !!row.spec.k && (mode === 'full' || pinRows.indexOf(row) >= 0); }
+  function canHold(row) { return !!row && !list && (!!row.spec.k || !!row.hold) && (mode === 'full' || pinRows.indexOf(row) >= 0); }
   function letGo() { clearTimeout(held); held = 0; }
-  function hold(row) { letGo(); held = setTimeout(function () { held = -1; if (opened) pin(row); }, HOLD); }
+  function hold(row) { letGo(); held = setTimeout(function () { held = -1; if (opened) { if (row.hold) row.hold(); else pin(row); } }, HOLD); }
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode, used = true;
     if (!opened) return;
