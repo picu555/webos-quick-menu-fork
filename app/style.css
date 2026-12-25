@@ -172,6 +172,42 @@ svg{flex:none;display:block}
 .top{width:64px;height:64px;display:flex;align-items:center;justify-content:center}
 .top svg{width:30px;height:30px}
 
+/* The weather, with the time or on a line of its own. The box around both is a little larger than they are, and moves nothing. */
+.stack{flex:0 1 auto;min-width:0;display:flex;margin:0 -16px;padding:0 16px;white-space:nowrap;border-radius:18px}
+.time{flex:none}
+.sky{display:flex;align-items:center;font-size:19px;line-height:22px;font-family:Outfit,sans-serif;color:var(--dim)}
+.sky b,.sky i{flex:none;font-weight:400;font-style:normal}
+.sky .icon{width:22px;height:22px;margin-right:6px}
+.under,.beside{margin-right:0}
+.under{flex-direction:column;justify-content:center;height:62px}
+.under .time{line-height:28px}
+.under .sky{flex-wrap:wrap;height:22px;margin-top:3px;overflow:hidden}   /* where the word has no room next to a countdown, it wraps out of sight */
+.sky i{margin-left:6px}
+.beside{align-items:center;height:52px}
+.beside .sky{margin-left:16px;font-size:22px}
+.beside .sky .icon{width:26px;height:26px;margin-right:7px}
+.beside .sky i{display:none}
+#sky{flex:none;height:48px;margin:8px 0 -8px;padding:0 24px;font-size:22px}
+#sky .icon{width:30px;height:30px;margin-right:20px}
+#sky b{color:var(--fg)}
+#sky i{margin-left:10px}
+#sky>span{display:flex;align-items:center;margin-left:auto}
+#sky>span .icon{width:18px;height:18px;margin:0 3px 0 14px}
+#card{position:absolute;left:23px;top:0;width:424px;padding:18px 22px;border:1px solid var(--line);border-radius:20px;background:#000;pointer-events:none;visibility:hidden;white-space:nowrap;font-family:Outfit,sans-serif;z-index:2}
+#card.shown{visibility:visible}
+.now{display:flex;align-items:center}
+.now .icon{width:50px;height:50px;margin-right:14px}
+.now b{font-weight:400;font-size:46px;line-height:50px;margin-right:18px}
+.now p{min-width:0;font-size:22px;line-height:27px}
+.now span,.now i{display:block;overflow:hidden;text-overflow:ellipsis;font-style:normal}
+.now i{font-size:19px;color:var(--dim)}
+.day{display:flex;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:19px}
+.day span{display:flex;align-items:center}
+.day .icon{width:18px;height:18px;margin-right:4px}
+#card small{display:block;margin-top:11px;font-size:16px;line-height:20px;color:var(--dim)}
+.attached #card{left:48px}
+.attached.at-right #card{left:23px}
+
 /* While playing: the inputs step back, the frame rate comes forward */
 .compact .input{width:calc(25% - 6px)}
 .compact .input{height:84px}

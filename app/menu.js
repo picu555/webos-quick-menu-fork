@@ -24,6 +24,7 @@
     motion: icon('<circle cx="15" cy="12" r="5.5"/><path d="M3 8h4M2.5 12h4M3 16h4"/>'),
     gaming: icon('<path d="M7.5 7h9a5 5 0 015 5.5l-.4 3.3a2.3 2.3 0 01-4.2 1L15.5 15h-7l-1.4 1.8a2.3 2.3 0 01-4.2-1l-.4-3.3A5 5 0 017.5 7z"/><path d="M8.5 9.7v2.6M7.2 11h2.6M15.5 11h.01"/>'),
     tv: icon(SCREEN + '"/>'),
+    theme: icon('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 8h7.500M12 12h8.500M12 16h7.500"/>'),
     menu: icon('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
     calibration: icon('<path d="M13.5 6.5l4 4M4 20l1-4L16.2 4.8a1.9 1.9 0 012.7 0l.3.3a1.9 1.9 0 010 2.7L8 19z"/>'),
     network: icon('<path d="M3.5 9.5a12.5 12.5 0 0117 0M6.5 13a8 8 0 0111 0M9.5 16.3a3.7 3.7 0 015 0"/><path d="M12 19.3h.01"/>'),
@@ -36,6 +37,17 @@
     lock: icon('<rect x="6" y="11" width="12" height="8.5" rx="2"/><path d="M8.5 11V8.5a3.5 3.5 0 017 0V11"/>')
   };
   ICON.gameGenre = ICON.gaming;
+  // The sky, by the names Glasshouse has for it. A thermometer where it has none.
+  var CLOUD = '<path d="M7 14.500a4 4 0 01-.3-7.900 5.400 5.400 0 0110.300-1.200A4.600 4.600 0 0117 14.500z"/>', HALF = '<path d="M9 19h8.500a3.600 3.600 0 00.3-7.200 4.900 4.900 0 00-9.300-.8A4 4 0 009 19z"/>';
+  var SKY = {
+    sunny: '<circle cx="12" cy="12" r="4"/><path d="M12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M5.600 18.400l1.100-1.100M17.300 6.700l1.100-1.100"/>', 'clear-night': '<path d="M19.500 14.300A8 8 0 119.700 4.500a6.300 6.300 0 009.800 9.800z"/>',
+    partlycloudy: '<path d="M5.300 11A3.800 3.800 0 1111 6.600M8 1.800v1M2.200 7.600h1M3.900 3.500l.7.700M12.200 3.500l-.7.700"/>' + HALF, cloudy: '<path d="M7.200 18.500a4.200 4.200 0 01-.4-8.380 5.600 5.600 0 0110.700-1.300A4.900 4.900 0 0117 18.500z"/>', fog: '<path d="M4 8.500h16M3 12.500h18M5.500 16.500h13"/>',
+    rainy: CLOUD + '<path d="M8.500 17.500l-1 2.500M12.500 17.500l-1 2.500M16.500 17.500l-1 2.500"/>', pouring: CLOUD + '<path d="M7.500 17l-1.700 4.500M11 17l-1.700 4.500M14.500 17l-1.700 4.500M18 17l-1.700 4.500"/>', snowy: CLOUD + '<path d="M8 18h.01M12 18h.01M16 18h.01M10 21h.01M14 21h.01"/>',
+    'snowy-rainy': CLOUD + '<path d="M8.500 17.500l-1 2.500M16.500 17.500l-1 2.500M12 19h.01"/>', hail: CLOUD + '<circle cx="8.500" cy="18.500" r=".9"/><circle cx="12.500" cy="20.500" r=".9"/><circle cx="16" cy="18" r=".9"/>', lightning: CLOUD + '<path d="M13 12l-3 4.500h4l-2.500 4.500"/>',
+    'lightning-rainy': CLOUD + '<path d="M13 12l-3 4.500h4l-2.500 4.500M7.500 17.500l-1 2.500M17.500 17.500l-1 2.500"/>', windy: '<path d="M3 9h11a2.500 2.500 0 10-2.500-2.500M3 13h15a2.500 2.500 0 11-2.500 2.500M3 17h7"/>', exceptional: '<path d="M12 4l9 15.500H3zM12 10v4.500M12 17h.01"/>'
+  };
+  SKY['windy-variant'] = SKY.windy;
+  var DEGREES = '<path d="M10 14.200V5.500a2 2 0 014 0v8.700a4 4 0 11-4 0z"/>', UP = '<path d="M12 18.500V6M7 11l5-5 5 5"/>', DOWN = '<path d="M12 5.500V18M7 13l5 5 5-5"/>', DROP = '<path d="M12 4.500c3 3.700 5 6.200 5 8.900a5 5 0 01-10 0c0-2.700 2-5.200 5-8.900z"/>';
   // A picture mode can carry a logo (mine/tv.js), which then stands for the word it spells.
   function mark(k, v) { var f = k === 'pictureMode' && (fromTv.modeLogos || {})[v]; return f ? '<img class="mark" src="' + f + '" alt="">' : ''; }
   function valueName(k, v) { var s = Labels.value(k, v); return mark(k, v) ? s.replace(/^ISF /, '') : s; }
@@ -55,7 +67,7 @@
   /* ---- what is known about the TV: vals and desc by category and key ---- */
   var vals = {}, desc = {}, ctx = { input: '', signal: '', pictureMode: '', app: '' }, inputs = [], cards = {};
   // Settings that are not in the TV's settings service: this menu's own, and the network.
-  var local = { menu: function (k) { if (k === 'hue') { showTabs(); Hue.read(); } chosenLook(k); saveOwn(); if (k === 'tvInfo') readSystem(); }, net: function (k, v) { Net.write(k, v); } };
+  var local = { menu: function (k) { if (k === 'hue') { showTabs(); Hue.read(); } chosenLook(k); saveOwn(); if (k === 'tvInfo') readSystem(); if (k === 'weather') readWeather(); }, net: function (k, v) { Net.write(k, v); } };
   // Nothing is changed from a remembered value: every key has to be read since the menu opened, because the
   // input, or another remote, may have changed it. known: key -> the opening it was last read in.
   var known = {}, session = 0;
@@ -126,7 +138,7 @@
   }
 
   /* This menu's own settings go through the same rows as the TV's. */
-  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', tvInfo: 'off', hue: 'off', theme: 'black', themeStyle: '', themeColor: '', side: 'left', attached: 'off', lookMode: 'same', pins: [] };
+  var own = { menuBrightness: 100, brightnessStep: String(cfg.brightnessStep || 5), language: cfg.lang || 'auto', shrink: 'off', tvInfo: 'off', weather: 'under', hue: 'off', theme: 'black', themeStyle: '', themeColor: '', side: 'left', attached: 'off', lookMode: 'same', pins: [] };
   var first = Object.assign({}, own);
   Object.assign(own, recollect('quickMenu'));
   /* From the first version of the Glass theme, which had other names for the same things. Its Side panel is Solid at the edge. */
@@ -185,7 +197,7 @@
   }
   // The menu's own page comes up with the look of what is on, if that has its own, and wears what is set there.
   function pageLook() {
-    var now = mode === 'full' && PAGES[current].id === 'menu';
+    var now = mode === 'full' && PAGES[current].id === 'theme';
     if (now && !dressing) own.lookFor = own.lookMode === 'each' && own.each[placeNow()] ? placeNow() : 'all';
     if (now) askName(ctx.app);
     dressing = now; offer(); redress();
@@ -197,7 +209,7 @@
   // What is kept is always the look for everything: which input was on last does not matter.
   function kept() { return Object.assign({}, own, own.all, { lookFor: 'all' }); }
   vals.menu = own;
-  desc.menu = { menuBrightness: { visible: true, active: true, min: 30, max: 100 }, brightnessStep: choice(['1', '2', '5', '10']), language: choice(['auto', 'de', 'en', 'pt']), shrink: choice(['on', 'off']), tvInfo: choice(['on', 'off']), hue: choice(['on', 'off']),
+  desc.menu = { menuBrightness: { visible: true, active: true, min: 30, max: 100 }, brightnessStep: choice(['1', '2', '5', '10']), language: choice(['auto', 'de', 'en', 'pt']), shrink: choice(['on', 'off']), tvInfo: choice(['on', 'off']), weather: choice(['off', 'under', 'beside', 'line']), hue: choice(['on', 'off']),
     theme: choice(Themes.list.map(function (t) { return t.id; })), themeStyle: choice([]), themeColor: choice([]), transparency: { visible: true, active: true, min: 0, max: 100 }, blur: { active: true, min: 0, max: 100 }, bend: { active: true, min: 0, max: 100 }, side: choice(['left', 'right']), attached: choice(['on', 'off']) };
   desc.menu.hue.visible = !!TV.canHue;
   Themes.below = function () { return { video: /hdmi/.test(ctx.app), hdr: !!live.video && rangeName((live.video.videoInfo || {}).hdrType) !== 'SDR' }; };
@@ -262,6 +274,7 @@
     // The value: the one looked at in the list, before it is chosen
     row.slow = function (v) { return label === 'theme' ? Themes.slow(own, v || own.theme) : label === 'themeStyle' && Themes.slow(own, own.theme, v || own.themeStyle); };
     row.help = function () {
+      if (label === 'weather') return Labels.help(!weather() ? 'weatherNone' : seen.weather.now.from === 'internet' ? 'weatherFrom' : 'weather');
       if (label === 'lookMode') return Labels.help('look_' + own.lookMode);
       if (label === 'lookFor') return Labels.help(own.lookFor === 'all' ? 'lookAll' : own.each[own.lookFor] ? 'lookOwn' : 'lookNone').replace('{n}', nameOf(own.lookFor));
       return Labels.help(label);
@@ -414,9 +427,10 @@
   /* ---- the quick menu ---- */
   var main = $('#main'), grid = el(''), quickRows = [], pinRows = [];
   // The top bar: the time, the network and the way to the full panel.
-  var bar = el('', '<span class="time"></span>'), wifi = el('item top', ''), gear = el('item top gear', ICON.gear), opener = gear;
+  // The time and the weather are one: selected, they tell more about it.
+  var bar = el(''), stack = el('stack', '<span class="time"></span>'), wifi = el('item top', ''), gear = el('item top gear', ICON.gear), opener = gear;
   var sleep = el('sleep', ICON.sleepTimer + '<span></span>');
-  bar.id = 'bar'; bar.appendChild(sleep); bar.appendChild(wifi); bar.appendChild(gear);
+  bar.id = 'bar'; bar.appendChild(stack); bar.appendChild(sleep); bar.appendChild(wifi); bar.appendChild(gear);
   wifi.press = function () { opener = wifi; openFull(PAGES.map(function (p) { return p.id; }).indexOf('network')); };
   gear.press = function () { opener = gear; openFull(); };
   var region = {}, clock = null;
@@ -425,10 +439,65 @@
     if (!clock || clock.key !== key) {   // making a formatter is slow, using it is not
       var how = { hour: '2-digit', minute: '2-digit' };
       if (region.clock === '12' || region.clock === '24') how.hour12 = region.clock === '12';
-      try { clock = new Intl.DateTimeFormat(region.locale || [], how); } catch (e) { clock = new Intl.DateTimeFormat([], how); }
+      var make = function () { try { return new Intl.DateTimeFormat(region.locale || [], how); } catch (e) { return new Intl.DateTimeFormat([], how); } };
+      clock = make();
+      if (clock.resolvedOptions().hour12) { how.hour = 'numeric'; clock = make(); }   // 6:44 PM, but 06:44
       clock.key = key;
     }
-    text(bar.firstChild, clock.format(new Date()));
+    text(stack.firstChild, clock.format(new Date()));
+  }
+  /* The weather Glasshouse has, where the owner wants it: under the time, beside it, or on a line of its own below the inputs.
+     Without Glasshouse there is nothing of it, not even the setting. What is older than three hours is not shown. */
+  var sky = el('sky'), skyLine = el('item sky'), card = el(''), cardTimer = 0, OLD = 3 * 3600000;
+  card.id = 'card'; skyLine.id = 'sky'; stack.appendChild(sky); $('#quick').appendChild(card);
+  function weather() { var w = seen.weather; return TV.canWeather && w && w.now && Date.now() - w.at < OLD ? w.now : null; }
+  function degrees(n) { return String(Math.round(n)).replace('-', '\u2212') + '°'; }
+  function given(n) { return typeof n === 'number'; }
+  // Where it is right now. A line of its own only where there is room for one, and beside the time only without a countdown.
+  function skyPlace() {
+    var at = weather() ? own.weather : 'off', more = pinRows.filter(function (r) { return !r.el.hidden; }).length + (own.tvInfo === 'on' ? 1 : 0);
+    return (at === 'line' && (gaming() || more > 1)) || (at === 'beside' && !sleep.hidden) ? 'under' : at;
+  }
+  function drawWeather() {
+    var w = weather(), at = skyPlace(), inBar = at === 'under' || at === 'beside', html = '', word = w && SKY[w.sky] ? Labels.value('sky', w.sky) : '';
+    offerWeather();
+    if (w) html = icon(SKY[w.sky] || DEGREES) + '<b>' + degrees(w.temp) + '</b>' + (word ? '<i>' + word + '</i>' : '');
+    if (w && at === 'line') html += '<span>' + [given(w.high) ? icon(UP) + degrees(w.high) : '', given(w.low) ? icon(DOWN) + degrees(w.low) : ''].join('') + '</span>';
+    var e = at === 'line' ? skyLine : sky;
+    if (e.html !== html) { e.html = html; e.innerHTML = html; }
+    sky.hidden = !inBar; skyLine.hidden = at !== 'line';
+    stack.className = 'stack' + (inBar ? ' item ' + at : '') + (focus === stack ? ' focus' : '');
+    if (opened && mode === 'quick' && !list && ((focus === stack && !inBar) || (focus === skyLine && at !== 'line'))) setFocus(at === 'line' ? skyLine : inBar ? stack : gear);
+  }
+  function offerWeather() { desc.menu.weather.visible = !!(TV.canWeather && seen.weather && seen.weather.there); }
+  function readWeather() {
+    var w = seen.weather || {}, age = Date.now() - (w.asked || 0);
+    // Glasshouse has a new one every half an hour. A TV without it is not asked every time.
+    if (!TV.canWeather || (own.weather === 'off' && w.there) || (age >= 0 && age < (mode === 'full' && !w.now ? 5000 : w.there === false && mode !== 'full' ? 3600000 : 600000))) return;
+    w.asked = Date.now(); seen.weather = w;
+    return TV.weather().then(function (r) {
+      w.there = !!r.there;
+      if (!r.there) w.now = null; else if (r.now !== undefined) { w.now = r.now; w.at = Date.now(); }
+      offerWeather(); updateAll();
+    }).catch(function () {});
+  }
+  // More about it, while it is selected
+  function drawCard() {
+    clearTimeout(cardTimer);
+    card.classList.remove('shown');
+    if (!focus || (focus !== stack && focus !== skyLine) || !opened) return;
+    cardTimer = setTimeout(function () {
+      var w = weather(), day = [];
+      if (!w) return;
+      if (given(w.high)) day.push(icon(UP) + Labels.name('high') + ' ' + degrees(w.high));
+      if (given(w.low)) day.push(icon(DOWN) + Labels.name('low') + ' ' + degrees(w.low));
+      if (given(w.rain)) day.push(icon(DROP) + Labels.name('rain') + ' ' + Math.round(w.rain) + '%');
+      card.innerHTML = '<div class="now">' + icon(SKY[w.sky] || DEGREES) + '<b>' + degrees(w.temp) + '</b><p><span></span><i></i></p></div>' + (day.length ? '<div class="day"><span>' + day.join('</span><span>') + '</span></div>' : '') + (w.from === 'internet' ? '<small>Weather data by Open-Meteo.com</small>' : '');
+      var words = card.querySelector('p'), word = SKY[w.sky] ? Labels.value('sky', w.sky) : '';
+      text(words.firstChild, word || w.city || ''); text(words.lastChild, word ? w.city || '' : '');
+      card.style.top = focus.getBoundingClientRect().bottom - $('#quick').getBoundingClientRect().top + 8 + 'px';
+      card.classList.add('shown');
+    }, 150);
   }
   // What is left of the sleep timer, by the second. Counted here: the TV is only asked when the menu opens and after a change.
   var counting = 0;
@@ -437,8 +506,10 @@
     clearTimeout(counting);
     if (t.sleepEnds === undefined) { sleep.hidden = true; return; }
     if (t.sleepTimer !== minutes) { t.sleepTimer = minutes; if (opened) updateAll(); }
+    var was = sleep.hidden;
     sleep.hidden = !s;
-    if (!s) return;
+    if (was !== sleep.hidden) drawWeather();
+    if (!s) return text(sleep.lastChild, '');
     function two(n) { return (n < 10 ? '0' : '') + n; }
     text(sleep.lastChild, (s >= 3600 ? Math.floor(s / 3600) + ':' + two(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + two(s % 60));
     if (opened) counting = setTimeout(drawSleep, ms % 1000 + 20);
@@ -466,7 +537,7 @@
   var line = el(''); line.id = 'line';
   var about = el(''); about.id = 'about';
   function rule() { var e = el('rule'); main.appendChild(e); return e; }   // space between groups
-  [bar, grid].forEach(function (e) { main.appendChild(e); });
+  [bar, grid, skyLine].forEach(function (e) { main.appendChild(e); });
   rule(); main.appendChild(hero); var underHero = rule();
 
   // LG shows its game menu in the Game Optimizer picture modes; this menu then shows what matters while playing.
@@ -568,7 +639,7 @@
   var drawn = '', ready = false;   // ready: open, arrived and up to date
   function drawView() {
     var game = gaming(), read = !!(game && vrr() && !blind), extra = pinRows.filter(function (r) { return !r.el.hidden; }).length;
-    var compact = read || (game && extra > 0), view = [game, read, compact, blind].join();
+    var compact = read || (game && extra > 0), view = [game, read, compact, blind, skyPlace() === 'line'].join();
     // Another view while the menu is open comes up softly instead of jumping. Only opacity moves: one layer, no redrawing.
     if (view !== drawn && drawn && ready) main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
     drawn = view;
@@ -580,7 +651,7 @@
     hero.hidden = underHero.hidden = !read;
     underGame.hidden = !game;
     if (read) { text(hero.children[0].firstChild, String(live.fps || '–')); text(hero.children[1].firstChild, String(hz() || '–')); }
-    drawLine(!read); drawAbout();
+    drawLine(!read); drawAbout(); drawWeather();
   }
 
   // The TV throws away unpacked pictures while the menu is hidden, and unpacking them again on every opening is slow:
@@ -811,7 +882,7 @@
     pageTimer = setTimeout(function () {
       if (!opened || mode !== 'full' || current !== i) return;
       var id = PAGES[i].id;
-      if (id === 'network') Net.read(); else if (id === 'info') readAbout(); else if (id === 'sound') readPaired(); else if (id === 'lights') Hue.read();
+      if (id === 'network') Net.read(); else if (id === 'menu') readWeather(); else if (id === 'info') readAbout(); else if (id === 'sound') readPaired(); else if (id === 'lights') Hue.read();
       read(pages[i].rows).then(updateAll);
     }, 250);
   }
@@ -894,7 +965,8 @@
     var c = [].slice.call(grid.children), out = [];
     var wide = main.classList.contains('compact') ? 4 : 2;
     for (var i = 0; i < c.length; i += wide) out.push(c.slice(i, i + wide));
-    return [[wifi, gear]].concat(out, els(quickRows));
+    if (!skyLine.hidden) out.push([skyLine]);
+    return [sky.hidden ? [wifi, gear] : [stack, wifi, gear]].concat(out, els(quickRows));
   }
   function drawHelp() {
     if (mode !== 'full') return;
@@ -912,8 +984,8 @@
     if (e.input) e.input.focus();   // brings up the TV's keyboard
     e.classList.add('focus');
     if (mode === 'full' && !list && e.row) pages[current].at = e.row;
-    drawTip();
-    if (e.parentNode === bar && opened) { full.hidden = false; readAll(); }   // so the full panel is ready the moment it opens
+    drawTip(); drawCard();
+    if ((e === wifi || e === gear) && opened) { full.hidden = false; readAll(); }   // so the full panel is ready the moment it opens
     var s = e.parentNode;
     if (s.classList.contains('room')) { s.classList.add('here'); e = s; s = s.parentNode; }   // the whole card comes into view
     if (s.classList.contains('scroll')) {
@@ -939,13 +1011,14 @@
       if (mode === 'full' && zone === 'rail') { if (dx > 0) enterPage(); return; }
       if (focus.row && focus.row.nudge && focus.row.steps()) return focus.row.nudge(dx);
       if (mode === 'full') { if (dx < 0) toRail(); return; }
-      if (r >= 0 && g[r][c + dx]) { column = c + dx; setFocus(g[r][column]); }
+      var to = r >= 0 && g[r][c + dx];
+      if (to) { column = r ? c + dx : to === gear ? 1 : 0; setFocus(to); }
       return;
     }
     if (!g.length) return;
     if (r > 0 && g[r].length > 1 || mode === 'full') column = c;   // not from the bar: coming back down lands where it left
     var line = g[(r + dy + g.length) % g.length];   // past either end comes the other one
-    setFocus(line[0] === wifi ? gear : line[Math.min(column, line.length - 1)]);   // the bar is entered at the gear
+    setFocus(line.indexOf(gear) >= 0 ? gear : line[Math.min(column, line.length - 1)]);   // the bar is entered at the gear
     if (mode === 'full' && zone === 'rail' && !list) showPage(focus.index);
   }
   function toRail() { if (full.classList.contains('mini')) return closeFull(); zone = 'rail'; setFocus(tabs[current]); }
@@ -1099,7 +1172,8 @@
       function () { return of('sound').then(updateAll); }, function () { return of('time').then(updateAll); },
       function () { return Net.status().then(readSystem); },
       function () { return Hue.read(); },
-      function () { return TV.clock().then(function (r) { region = r; drawClock(); }).catch(function () {}); }
+      function () { return TV.clock().then(function (r) { region = r; drawClock(); }).catch(function () {}); },
+      readWeather
     ]);
     return new Promise(function (ok) {
       var all = [];

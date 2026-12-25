@@ -73,6 +73,11 @@
     else if (o.do === 'forget') h.linked = h.pressed = false;
     return new Promise(function (ok) { r = JSON.parse(JSON.stringify(r)); setTimeout(function () { ok(r); }, 40); });
   };
+  // Glasshouse and its weather: there is none until a test, or whoever tries the menu, sets demo.weather
+  root.demoWeather = function () {
+    demo.calls.push(['weather']);
+    return new Promise(function (ok) { setTimeout(function () { ok(JSON.parse(JSON.stringify(demo.weather || { there: false }))); }, 40); });
+  };
   root.demoListen = function (uri, p, each) {
     demo.calls.push([uri, p]);
     var method = uri.split('/').pop(), timer = 0;
