@@ -138,6 +138,36 @@ function taken(sync, lights, senders) {
   if (sync) (sync.light_services || []).concat((sync.channels || []).reduce(function (a, c) { return a.concat((c.members || []).map(function (m) { return m.service || {}; })); }, [])).forEach(function (x) { if (owner[x.rid]) busy[owner[x.rid]] = true; busy[x.rid] = true; });
   return function (l) { return !!(busy[l.id] || busy[(l.owner || {}).rid]); };
 }
+/* ---- Hue Sync itself. Only its own app starts it or changes it, and Glasshouse has a control for that app. Where Glasshouse is
+   on the TV it is asked, the way its own page asks. Without it, or with its controls switched off, there is only "stop". ---- */
+var GLASS = process.env.GLASSHOUSE || '/var/lib/tvweb';
+var TUNE = { mode: 'sync_mode', power: 'intensity', level: 'brightness', area: 'current_ec', video: 'background_lightning_video', games: 'background_lightning_games', auto: 'auto_start' };
+function glass(method, where, body, patience) {
+  return new Promise(function (ok, no) {
+    if (!fs.existsSync(GLASS + '/tvweb.js')) return no(fail('none'));
+    var port = 8080, text = body ? JSON.stringify(body) : '', head = body ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(text) } : {};
+    try { port = parseInt(JSON.parse(fs.readFileSync(GLASS + '/config.json', 'utf8')).port, 10) || port; } catch (e) {}
+    var q = http.request({ host: '127.0.0.1', port: port, method: method, path: where, headers: head }, function (r) {
+      var all = '';
+      r.setEncoding('utf8');
+      r.on('data', function (d) { all += d; if (all.length > 2000000) q.destroy(); });
+      r.on('end', function () { var j; try { j = JSON.parse(all); } catch (e) { return no(fail('none')); } if (r.statusCode === 200 && j) ok(j); else no(fail('none')); });
+    });
+    q.setTimeout(patience || 8000, function () { q.destroy(); }); q.on('error', function () { no(fail('none')); });
+    q.end(text);
+  });
+}
+function tuned() {
+  return glass('GET', '/api/stats').then(function (r) {
+    var h = r.huesyncStreaming, s = h && h.settings || {}, out = {};
+    if (!h || h.writable !== true) return { can: false };
+    Object.keys(TUNE).forEach(function (k) { if (s[TUNE[k]] !== undefined && (s._stale || []).indexOf(TUNE[k]) < 0) out[k] = s[TUNE[k]]; });
+    if (Array.isArray(s.ec_list)) out.areas = s.ec_list.map(function (a) { return { id: String(a.id), name: String(a.name) }; });
+    return { can: true, on: h.streaming === true, set: out };
+  }, function () { return { can: false }; });
+}
+function order(action, value, patience) { return glass('POST', '/api/control', { action: action, value: value }, patience).then(function (r) { if (!r.ok) { note('Hue Sync, ' + action + ': ' + r.error); throw fail('not'); } return {}; }); }
+
 /* Once it is stopped its lights are dark, but the bridge goes on saying they are lit, until somebody switches them. So they are
    switched off for real, then everybody says the same. Only those lights: another one in the same room stays as it is. */
 function stop(id) {
@@ -149,7 +179,8 @@ function stop(id) {
   function off(l) { return v2('PUT', 'light/' + l.id, { on: { on: false } }); }
   return Promise.all([area(), soft(v2('GET', 'light')), rarely()]).then(function (r) {
     var is = taken(r[0], r[1], r[2][1]), mine = r[1].filter(is);
-    return v2('PUT', 'entertainment_configuration/' + id, { action: 'stop' }).then(function () { return over(8); }).then(function () {
+    // Its app is told first, so that it knows as well and can start again. The bridge stops it in any case.
+    return order('huesync', 'off', 6000).catch(function () {}).then(area).then(function (a) { if (!a || a.status === 'active') return v2('PUT', 'entertainment_configuration/' + id, { action: 'stop' }); }).then(function () { return over(8); }).then(function () {
       return mine.reduce(function (before, l) { return before.then(function () { return off(l).catch(function () { return pause(500).then(function () { return off(l); }); }).catch(function () {}); }); }, Promise.resolve());
     });
   }).then(function () { return {}; });
@@ -204,6 +235,9 @@ var DO = {
   link: link,
   set: function (q) { return set(String(q.id), q.on, q.bri, q.ct, q.xy); },
   stop: function (q) { return stop(String(q.id)); },
+  tuned: tuned,
+  begin: function () { return order('huesync', 'on', 25000); },   // it can take three tries, of three seconds each
+  tune: function (q) { return Object.prototype.hasOwnProperty.call(TUNE, q.key) ? order('huesyncSetting', { key: TUNE[q.key], value: q.value }, 12000).then(tuned) : Promise.reject(fail('bad')); },
   forget: function () { me = {}; slow = null; try { fs.unlinkSync(KEPT); } catch (e) {} return Promise.resolve({ linked: false }); }
 };
 

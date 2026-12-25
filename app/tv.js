@@ -185,7 +185,7 @@
     return new Promise(function (ok, no) {
       var x = new XMLHttpRequest();
       if (!hueWord) return no(new Error('no word'));
-      x.open('POST', 'http://127.0.0.1:18441/' + hueWord); x.timeout = 15000;
+      x.open('POST', 'http://127.0.0.1:18441/' + hueWord); x.timeout = o.do === 'begin' ? 30000 : 15000;
       x.onload = function () { var r; try { r = JSON.parse(x.responseText); } catch (e) { return no(e); } if (r.error === 'word') no(new Error('word')); else ok(r); };
       x.onerror = x.ontimeout = function () { no(new Error('not there')); };
       x.send(JSON.stringify(o));
