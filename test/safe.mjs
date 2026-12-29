@@ -1,11 +1,11 @@
 // Opening the menu and visiting every row must never change a setting.
 import {ok, browser, tv, load, done} from './setup.mjs';
 const b=await browser();
-const p=await tv(b); await load(p,400);
+const p=await tv(b); await p.addInitScript(()=>{localStorage.quickMenu='{"ambient":"on","hue":"on"}'}); await load(p,400);   // with the pages that are off by default
 const press=k=>p.keyboard.press(k), foc=()=>p.evaluate(()=>document.querySelector('.focus').className), writes=()=>p.evaluate(()=>DEMO.calls.filter(x=>/^(set|reset|connect|disconnect|delete|launch|reboot|turnOff)/.test(x[0].split('/').pop())));
 const before=await p.evaluate(()=>JSON.stringify(DEMO.settings));
 for(let i=0;i<12&&!/gear/.test(await foc());i++)await press('ArrowDown'); await press('Enter'); await p.waitForTimeout(200);
-const pages=await p.evaluate(()=>document.querySelectorAll('.tab:not([hidden])').length), been=new Set();
+const pages=await p.evaluate(()=>PAGES.length), been=new Set();
 for(let t=0;t<pages;t++){await press('ArrowRight');been.add(await p.evaluate(()=>document.querySelector('.focus').row&&document.querySelector('.tab.current').index));for(let i=0;i<16;i++)await press('ArrowDown');if(!/tab/.test(await foc()))await press('Escape');await press('ArrowDown');await p.waitForTimeout(280)}
 await press('Escape');await press('Escape');await p.waitForTimeout(300);
 ok('every page was visited',been.size===pages&&!been.has(undefined),[...been]); ok('opening and visiting every row changes nothing',!(await writes()).length&&before===await p.evaluate(()=>JSON.stringify(DEMO.settings)),await writes());
@@ -24,4 +24,8 @@ ok('if the TV does not answer, nothing is changed',(await p.evaluate(()=>DEMO.se
   const p=await tv(b); await p.addInitScript(()=>{localStorage.quickMenu=JSON.stringify({language:'en'})}); await load(p,300); const level=async m=>{ await p.evaluate(m=>{const s=DEMO.settings.picture;s.whiteBalanceMethod.v=m;s.whiteBalanceMethod.a=['2','10','22','22code'];s.whiteBalanceCodeValue={v:'21',a:[]};Menu.close()},m); await p.waitForTimeout(300); await p.evaluate(()=>Menu.open('full')); await p.waitForTimeout(400); await p.evaluate(()=>[...document.querySelectorAll('.tab')].find(t=>PAGES[t.index].id==='calibration').press()); await p.waitForTimeout(700);
     return p.evaluate(()=>[...document.querySelectorAll('#full .row')].filter(e=>e.row.spec.k==='wbPoint').map(e=>e.hidden?'hidden':e.querySelector('.value').textContent).join()) };
   const a=await level('22'), c=await level('22code'), d=await level('2'); ok('white balance: percent only where it is one',a==='100%'&&c==='21'&&d==='Bright tones',[a,c,d]); await p.close(); }
+{ // Video range: one value, or one for each color system, which all go back
+  const p=await tv(b); await load(p,300); const go=v=>p.evaluate(async v=>{DEMO.settings.picture.blackLevel.v=v; const r=await TV.get('picture',['blackLevel']); await TV.set('picture','blackLevel','high'); return [r.values.blackLevel,DEMO.settings.picture.blackLevel.v]},v);
+  let r=await go('auto'); ok('video range',r[0]==='auto'&&r[1]==='high',r); r=await go({bt709:'low',bt2020:'auto'}); ok('video range by color system: only the one on screen changes',r[0]==='low'&&JSON.stringify(r[1])==='{"bt709":"high","bt2020":"auto"}',r);
+  r=await p.evaluate(async()=>{DEMO.settings.dimensionInfo.colorSystem.v='';DEMO.settings.picture.blackLevel.v={bt709:'low'};const g=await TV.get('picture',['blackLevel']);const w=await TV.set('picture','blackLevel','high').then(()=>'written',()=>'left alone');return [g.values.blackLevel,w,DEMO.settings.picture.blackLevel.v]}); ok('and nothing is written if that is not known',r[0]==null&&r[1]==='left alone'&&r[2].bt709==='low',r); await p.close(); }
 await b.close(); done('SAFE');

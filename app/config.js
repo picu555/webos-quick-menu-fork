@@ -1,5 +1,7 @@
 /* What the menu knows without being told. Your own names and logos come from the logo page and live in mine/. */
 window.MENU_CONFIG = {
+  // This is a version of its own: "Check for updates" tells about a newer original, and does not install it over this one. See updates.js
+  fork: true,
   // Devices that are recognised by the name the TV gives them. h: the logo's height, so they all look the same size.
   // tone: the color of the menu for it, where a theme has colors and "Match my input" is chosen.
   presets: {
@@ -14,7 +16,7 @@ window.MENU_CONFIG = {
     return Object.keys(presets).filter(function (k) { return presets[k].match.test(name || ''); })[0] || '';
   }
   // inputs: { HDMI_1: { name: 'Projector', logo: 'logos/box.svg', h: 48, hidden: false } },   // when there is no logo page
-  // lang: 'en',              // 'de', 'en' or 'pt'; defaults to the TV's language
+  // lang: 'en',              // one of languages.js; defaults to the TV's language
   // brightnessStep: 5,
-  // residency: 'hide'        // 'hide' keeps the page loaded between openings, 'close' does not
+  // residency: 'hide'        // 'hide' keeps the page between openings, 'close' does not: older TVs then load a new one
 };

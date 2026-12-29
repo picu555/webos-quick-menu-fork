@@ -21,23 +21,52 @@
       }
     };
   }
-  // Returns the way to hang up.
-  function viaBridge(uri, params, subscribe, each, patience) {
-    var x = new XMLHttpRequest(), feed = objects(each);
-    x.open('POST', 'http://127.0.0.1:' + Via.port + '/luna?t=' + Via.token);
-    x.onprogress = x.onload = function () { feed(x.responseText); };
-    x.onerror = function () { each('{"returnValue":false,"errorText":"bridge is down"}'); };
-    x.send(JSON.stringify({ uri: uri, payload: params || {}, subscribe: subscribe, wait: patience }));
-    return function () { x.abort(); };
+  var DOWN = '{"returnValue":false,"errorText":"bridge is down"}';
+  function post(where, body, heard, down) {
+    var x = new XMLHttpRequest();
+    x.open('POST', 'http://127.0.0.1:' + Via.port + where + '?t=' + Via.token);
+    if (heard) x.onprogress = x.onload = function () { heard(x.responseText); };
+    x.onerror = down || null;
+    x.send(body === undefined ? null : JSON.stringify(body));
+    return x;
+  }
+  function viaBridge(uri, params, each, patience) {
+    post('/luna', { uri: uri, payload: params || {}, wait: patience }, objects(each), function () { each(DOWN); });
+  }
+  // Everything that goes on answering comes over one connection. A browser only has six for the same address, and one each would
+  // leave none for the rest. A line of it is [which, a piece of its answers].
+  var watched = null, count = 0;
+  function watchVia(uri, params, each) {
+    var n = ++count, me = Math.random().toString(36).slice(2), feed = objects(each), text = '';
+    var on = watched;
+    if (!on) {
+      on = watched = { id: me, to: {}, soon: [] };   // soon: what waits until the bridge knows this page
+      var at = 0, all = watched.to, soon = watched.soon;
+      post('/watch', { id: me }, function (t) {
+        for (var e; (e = t.indexOf('\n', at)) >= 0; at = e + 1) { var m = JSON.parse(t.slice(at, e)); if (all[m[0]]) all[m[0]](m[1]); }
+        while (soon && soon.length) soon.shift()();
+        soon = on.soon = null;
+      }, function () { watched = null; Object.keys(all).forEach(function (k) { all[k](DOWN); }); });
+    }
+    on.to[n] = function (piece) { text += piece; feed(text); };
+    function start() { if (on.to[n]) post('/luna', { uri: uri, payload: params || {}, id: on.id, n: n }); }
+    if (on.soon) on.soon.push(start); else start();
+    return function () { if (on.to[n]) { delete on.to[n]; if (!on.soon) post('/stop', { id: on.id, n: n }); } };
   }
 
   // One question, one answer. partial: the field that makes an answer useful even when the TV marks it as failed.
   // patience: how long to wait for it. The TV answers a request to connect only when it is connected, or gave up.
   var CONNECTING = 60000;
-  function call(uri, params, partial, patience) {
+  // direct: not through the bridge of older TVs, for a service that answers every page.
+  function call(uri, params, partial, patience, direct) {
+    var done = Measure.call(uri, params), answer = put(uri, params, partial, patience, direct);
+    answer.then(function () { done(); }, done);
+    return answer;
+  }
+  function put(uri, params, partial, patience, direct) {
     if (!Bridge) return Promise.race([root.demoCall(uri, params), new Promise(function (ok, no) { setTimeout(function () { no(new Error(uri + ': no answer')); }, patience || 5000); })]);
-    var line = Via ? {} : new Bridge(), answer = new Promise(function (ok) {
-      if (Via) viaBridge(uri, params, false, ok, patience); else line.onservicecallback = function (text) { ok(text); };
+    var via = Via && !direct, line = via ? {} : new Bridge(), answer = new Promise(function (ok) {
+      if (via) viaBridge(uri, params, ok, patience); else line.onservicecallback = function (text) { ok(text); };
       setTimeout(ok, patience || 5000);
     }).then(function (text) {
       pending.delete(line);
@@ -47,7 +76,7 @@
       return r;
     });
     pending.add(line);
-    if (!Via) line.call('luna://' + uri, JSON.stringify(params || {}));
+    if (!via) line.call('luna://' + uri, JSON.stringify(params || {}));
     return answer;
   }
 
@@ -60,7 +89,26 @@
   function get(category, keys, app) {
     var left = category === 'time' && keys.indexOf('sleepTimer') >= 0 ? sleepLeft() : null;
     return Promise.all([ask('getSystemSettings', category, keys, app, 'settings'), left]).then(function (r) {
-      return { values: Object.assign(r[0].settings || {}, r[1]), dimension: r[0].dimension || {} };
+      var v = Object.assign(r[0].settings || {}, r[1]), out = { values: v, dimension: r[0].dimension || {} };
+      if (!each(v.blackLevel)) return out;
+      return colorSystem().catch(function () {}).then(function (now) {
+        if (v.blackLevel[now] === undefined) delete v.blackLevel; else v.blackLevel = v.blackLevel[now];
+        return out;
+      });
+    });
+  }
+  // Some TVs (C2, B8) keep a video range for each color system, and want all of them back when one changes. Glasshouse found that.
+  function each(v) { return !!v && typeof v === 'object'; }
+  function colorSystem() { return ask('getSystemSettings', 'dimensionInfo', ['colorSystem']).then(function (r) { return (r.settings || {}).colorSystem; }); }
+  function videoRange(category, key, value) {
+    return ask('getSystemSettings', category, [key]).then(function (r) {
+      var all = r.settings[key];
+      if (!each(all)) return store(category, key, value);
+      return colorSystem().then(function (now) {
+        if (!now) throw new Error('no color system');
+        all = Object.assign({}, all); all[now] = value;
+        return store(category, key, all);
+      });
     });
   }
   /* The sleep timer has a value among the settings, but that turns nothing off: this service counts, and knows what is left.
@@ -82,13 +130,22 @@
         else o.values = (v.arrayExt || v.array || []).filter(function (x) {
           return x === null || typeof x !== 'object' || (x.visible !== false && x.active !== false);
         }).map(function (x) { return x !== null && typeof x === 'object' ? x.value : x; });
+        if (d.key === 'pictureMode') freeMode(o, v);
         out[d.key] = o;
       });
       return out;
     });
   }
+  // In Game Optimizer some TVs mark the picture mode, or all the others, as not to be shown: LG's own menus have another button there
+  // to leave it. Here the picture mode is that button, so it stays, with every mode the TV names.
+  function freeMode(o, v) {
+    o.visible = o.active = true;
+    var all = v.arrayExt || v.array || [], fit = all.filter(function (x) { return x === null || x.visible !== false; });   // those of another range are not to be shown either
+    if (o.values && o.values.length < 2) o.values = (fit.length > 1 ? fit : all).map(function (x) { return x !== null && typeof x === 'object' ? x.value : x; });
+  }
   function set(category, key, value, app) {
     if (key === 'sleepTimer') return call(SLEEP + 'add', { sleepTimeMinute: Number(value) || 0 }).catch(function () { return store(category, key, value, app); });
+    if (key === 'blackLevel') return videoRange(category, key, value);
     return store(category, key, value, app);
   }
   function store(category, key, value, app) {
@@ -105,7 +162,7 @@
     q.want = value;
     if (q.busy) return;
     (function next() {
-      if (q.want === undefined) { q.busy = false; return; }
+      if (q.want === undefined) { q.busy = false; q.done = performance.now(); return; }
       q.busy = true;
       var v = q.want; q.want = undefined;
       set(category, key, v, app).catch(function () {}).then(function () { setTimeout(next, 40); });
@@ -115,7 +172,7 @@
   // Calls that keep answering, such as a Bluetooth search. Returns the way to stop.
   function listen(uri, params, each) {
     if (!Bridge) return root.demoListen(uri, params, each);
-    if (Via) return viaBridge(uri, params, true, function (m) { try { each(JSON.parse(m)); } catch (e) {} });
+    if (Via) return watchVia(uri, params, function (m) { try { each(JSON.parse(m)); } catch (e) {} });
     var b = new Bridge();
     pending.add(b);
     b.onservicecallback = function (m) { try { each(JSON.parse(m)); } catch (e) {} };
@@ -124,13 +181,18 @@
   }
 
   var CM = 'com.webos.service.connectionmanager/', WIFI = 'com.webos.service.wifi/', BT = 'com.webos.service.btaudiosrc/';
-  function band(f) { return f >= 5925 ? '6 GHz' : f > 4000 ? '5 GHz' : '2.4 GHz'; }
+  function band(f) { return !f ? '' : f >= 5925 ? '6 GHz' : f > 4000 ? '5 GHz' : '2.4 GHz'; }
   var net = {
     band: band,
     // Switched off and merely not connected look the same to the connection manager; the Wi-Fi service may tell them apart.
     status: function () {
       return Promise.all([call(CM + 'getStatus'), call(WIFI + 'getstatus').catch(function () { return {}; })]).then(function (r) {
-        r[0].bars = (r[1].networkInfo || {}).signalBars;
+        var n = r[1].networkInfo || {};
+        r[0].bars = n.signalBars;
+        if (n.ssid) r[0].used = { ssid: n.ssid, name: n.displayName || n.ssid, bars: n.signalBars || 0, profile: n.profileId, state: '', security: '', band: '', group: '' };
+        // webOS 6 only gives the channel, as text. 6 GHz uses the same numbers again, but the TVs of that time do not have it.
+        var w = r[0].wifi || {}, channel = Number(w.connectedChannel);
+        if (!w.connectedFrequency && channel) w.connectedFrequency = (channel > 14 ? 5000 : 2407) + 5 * channel;
         r[0].wifiOff = /disabled/i.test(r[1].status || '') || /disabled/i.test((r[0].wifi || {}).state || '');
         return r[0];
       });
@@ -177,36 +239,14 @@
     connect: function (a) { return call(BT + 'connect', { address: a }, '', CONNECTING); },
     disconnect: function (a) { return call(BT + 'disconnect', { address: a }); }
   };
-  function onScreen(r) { return (r.video || []).filter(function (v) { return v.sink === 'MAIN' && v.connected; })[0] || null; }
-  /* The Hue Bridge. A page cannot ask it, so tools/hue.js does. It is started when it is needed, and tells the word that lets
-     this page in. What goes wrong comes back as e.why. */
-  var hueWord = '', hueWaking = null, HUE = '/var/lib/webos-quick-menu/tools/hue.js';
-  function hueSay(o) {
-    return new Promise(function (ok, no) {
-      var x = new XMLHttpRequest();
-      if (!hueWord) return no(new Error('no word'));
-      x.open('POST', 'http://127.0.0.1:18441/' + hueWord); x.timeout = o.do === 'begin' ? 30000 : 15000;
-      x.onload = function () { var r; try { r = JSON.parse(x.responseText); } catch (e) { return no(e); } if (r.error === 'word') no(new Error('word')); else ok(r); };
-      x.onerror = x.ontimeout = function () { no(new Error('not there')); };
-      x.send(JSON.stringify(o));
-    });
+  function onScreen(r) {
+    var v = (r.video || []).filter(function (v) { return v.sink === 'MAIN' && v.connected; })[0] || null;
+    if (v && v.frameRate >= 1000) v.frameRate /= 100;   // a TV channel: 2500 is 25
+    return v;
   }
-  function hueWake() {
-    return hueWaking || (hueWaking = call('org.webosbrew.hbchannel.service/exec', { command: 'node ' + HUE + ' start' }, '', 10000).then(function (r) { hueWaking = null; hueWord = String(r.stdoutString || '').trim(); }, function (e) { hueWaking = null; throw e; }));
-  }
-  function hue(o) {
-    return (Bridge ? hueSay(o).catch(function () { return hueWake().then(function () { return hueSay(o); }); }) : root.demoHue(o)).then(function (r) {
-      if (r.error) { var e = new Error('hue: ' + r.error); e.why = r.error; throw e; }
-      return r;
-    });
-  }
-  // The weather, from Glasshouse on this TV: see tools/weather.js
-  function weather() {
-    if (!Bridge) return root.demoWeather();
-    return call('org.webosbrew.hbchannel.service/exec', { command: 'node /var/lib/webos-quick-menu/tools/weather.js' }, '', 10000).then(function (r) { return JSON.parse(r.stdoutString); });
-  }
+  // The real frame rate and the kind of VRR. webOS 5 writes them as text: "60.0Hz" and "FIXED".
+  function rate(x) { return typeof x.sublist_1 === 'string' && x.frameRate === undefined ? { vrr: x.sublist_2 || 'off', fps: Math.round(parseFloat(x.sublist_1) || 0) } : { vrr: x.vrrType || 'off', fps: Math.round(x.frameRate || 0) }; }
   function appTitle(id) { return call(APPS + 'getAppInfo', { id: id }).then(function (r) { return (r.appInfo || {}).title || ''; }); }
-  function video() { return call('com.webos.service.videooutput/getStatus').then(onScreen); }
   // What is on screen, and about the TV itself. Each part is optional: a TV may not answer one of them.
   function soft(p) { return p.catch(function () { return {}; }); }
   function about() {
@@ -236,15 +276,19 @@
       each({ video: v });
       if (!v || v.connectedSource !== 'HDMI' || bound) return;
       bound = true;
-      stops.push(listen(EXT + 'bind', { subscribe: true }, function (b) {
-        if (over || !b.broadcastId || b.broadcastId === id) return;
+      var bind = listen(EXT + 'bind', { subscribe: true }, function (b) {
+        if (over) return;
+        // Older TVs only say that the input before is gone, and nothing of the new one: asked again when that has a picture (found by Glasshouse)
+        if (Via && (b.binded === false || b.status === 'disconnected')) { end(inner); stops.splice(stops.indexOf(bind), 1); bind(); id = ''; bound = false; return each({ vrr: 'off', fps: 0, audio: '' }); }
+        if (!b.broadcastId || b.broadcastId === id) return;
         id = b.broadcastId; end(inner);
         inner.push(listen(EXT + 'getVRRInfo', { pipelineId: id, mode: 'GameOptimizer', interval: 1000, subscribe: true }, function (x) {
-          if (!over && x.vrrInfo) each({ vrr: x.vrrInfo.vrrType || 'off', fps: Math.round(x.vrrInfo.frameRate || 0) });
+          if (!over && x.vrrInfo) each(rate(x.vrrInfo));
         }), listen(EXT + 'getCurrentAudioCodecType', { pipelineId: id, subscribe: true }, function (x) {
           if (!over && x.audioCodecType) each({ audio: x.audioCodecType });
         }));
-      }));
+      });
+      stops.push(bind);
     }));
     return function () { over = true; end(inner); end(stops); };
   }
@@ -275,7 +319,36 @@
   }
 
   function nextTo(name) { return decodeURI(location.pathname).replace(/[^\/]*$/, name); }
-  function asRoot(command) { return call('org.webosbrew.hbchannel.service/exec', { command: command }); }
+  var CHANNEL = 'org.webosbrew.hbchannel.service/', HOME = '/var/lib/webos-quick-menu/';
+  function asRoot(command, patience) { return call(CHANNEL + 'exec', { command: command }, null, patience, true); }
+  /* The Hue Bridge. A page cannot ask it, so tools/hue.js does. It is started when it is needed, and tells the word that lets
+     this page in. What goes wrong comes back as e.why. */
+  var hueWord = '', hueWaking = null, HUE = HOME + 'tools/hue.js';
+  function hueSay(o) {
+    return new Promise(function (ok, no) {
+      var x = new XMLHttpRequest();
+      if (!hueWord) return no(new Error('no word'));
+      x.open('POST', 'http://127.0.0.1:18441/' + hueWord); x.timeout = o.do === 'begin' ? 30000 : 15000;
+      x.onload = function () { var r; try { r = JSON.parse(x.responseText); } catch (e) { return no(e); } if (r.error === 'word') no(new Error('word')); else ok(r); };
+      x.onerror = x.ontimeout = function () { no(new Error('not there')); };
+      x.send(JSON.stringify(o));
+    });
+  }
+  function hueWake() {
+    return hueWaking || (hueWaking = asRoot('node ' + HUE + ' start', 10000).then(function (r) { hueWaking = null; hueWord = String(r.stdoutString || '').trim(); }, function (e) { hueWaking = null; throw e; }));
+  }
+  function hue(o) {
+    return (Bridge ? hueSay(o).catch(function () { return hueWake().then(function () { return hueSay(o); }); }) : root.demoHue(o)).then(function (r) {
+      if (r.error) { var e = new Error('hue: ' + r.error); e.why = r.error; throw e; }
+      return r;
+    });
+  }
+  // The weather, from Glasshouse on this TV: see tools/weather.js
+  function weather() {
+    if (!Bridge) return root.demoWeather();
+    return asRoot('node ' + HOME + 'tools/weather.js', 10000).then(function (r) { return JSON.parse(r.stdoutString); });
+  }
+  function quoted(s) { return "'" + s.replace(/["\\\x00-\x1f]/g, ' ').replace(/'/g, "'\\''") + "'"; }
   // Small pictures of what is on screen: live/picture.py hands one over each time it is asked. take: gets them, ready: now it can be
   // asked, lost: it is gone, or this TV does not have it.
   function pictures(take, ready, lost) {
@@ -297,15 +370,20 @@
     };
   }
 
+  var unseen = false;   // the pointer is left out
   root.TV = {
+    // The TV draws the pointer itself, so it is asked to leave it out
+    pointer: function (on) { if (sys && sys.setCursor && on === unseen) { unseen = !on; sys.setCursor(on ? 'default' : 'blank'); } },
     pictures: pictures,
-    net: net, bt: bt, about: about, system: system, video: video, appTitle: appTitle, syncApp: 'com.lighting.huesync', hue: hue, canHue: !Via, weather: weather, canWeather: !Via, live: live, watch: watch, clock: clock, resetPicture: resetPicture,
+    net: net, bt: bt, about: about, system: system, appTitle: appTitle, syncApp: 'com.lighting.huesync', hue: hue, canHue: !Via, weather: weather, canWeather: !Via, live: live, watch: watch, clock: clock, resetPicture: resetPicture,
     cleanPixels: function (full) { return call('com.webos.service.oledepl/setPixelRefresherMode', { mode: full ? 'start_now' : 'light' }); },
     // older TVs only have power/reboot
     restart: function () { return call('com.webos.service.tvpower/power2/reboot', { reason: 'micomReset' }).catch(function () { return call('com.webos.service.tvpower/power/reboot', { reason: 'micomReset' }); }); },
-    real: !!Bridge,
+    real: !!Bridge, older: !!Via, updates: function () { return !!Bridge || !!root.DEMO.version; },   // the page on the web has no version
     get: get, describe: describe, set: set, setSoon: setSoon,
-    busy: function (category, key) { var q = queue[category + '.' + key]; return !!q && q.busy; },
+    // Is a change of this on its way? asked: or was it when the TV was asked for it, so that the answer may be from before
+    busy: function (category, key, asked) { var q = queue[category + '.' + key]; return !!q && (q.busy || q.done >= asked); },
+    saving: function () { return Object.keys(queue).some(function (id) { return queue[id].busy; }); },
     inputs: function () {
       return call('com.webos.service.eim/getAllInputStatus').then(function (r) {
         return (r.devices || []).filter(function (d) { return /^HDMI/.test(d.id); }).map(function (d) {
@@ -315,14 +393,55 @@
     },
     foreground: function () { return call(APPS + 'getForegroundAppInfo').then(function (r) { return r.appId || ''; }); },
     launch: function (id) { return call(APPS + 'launch', { id: id }); },
+    // What the menu kept under a name, from this page's storage. After a restart of the TV that is empty, and mine/memory.js has it.
+    recollect: function (key) { try { return JSON.parse(localStorage[key]); } catch (e) { return (root.MENU_MEMORY || {})[key] || {}; } },
     // Writes mine/memory.js, next to this page. Homebrew Channel does it, or the bridge: a page cannot write files.
     remember: function (text) {
-      if (Via) return Promise.resolve(navigator.sendBeacon('http://127.0.0.1:' + Via.port + '/memory?t=' + Via.token, text));   // still sent when the page closes
+      if (Via) {
+        if (navigator.sendBeacon('http://127.0.0.1:' + Via.port + '/memory?t=' + Via.token, text)) return Promise.resolve();   // still sent when the page closes
+        Measure.fault('memory', 'the browser refused ' + text.length + ' letters');
+        return Promise.reject(new Error('memory: refused'));
+      }
       return asRoot("cd '" + nextTo('mine') + "' && echo " + btoa(unescape(encodeURIComponent(text))) + ' | base64 -d > memory.new && mv memory.new memory.js');
     },
     screenOff: function () { return call('com.webos.service.tvpower/power/turnOffScreen'); },
+    // Older TVs: tells the bridge that a press of the Settings button got here. Without the bridge, after the TV lost its root for
+    // example, the menu cannot do anything: LG's settings open instead.
+    arrived: function (press) {
+      if (!Via) return;
+      var x = new XMLHttpRequest();
+      x.open('POST', 'http://127.0.0.1:' + Via.port + '/arrived?t=' + Via.token + '&n=' + press);
+      x.onerror = function () {
+        var b = new Bridge(); pending.add(b);
+        b.onservicecallback = function () { root.close(); };
+        b.call('luna://' + APPS + 'launch', '{"id":"com.palm.app.settings"}');
+      };
+      x.send();
+    },
+    // For "Check for updates" (updates.js). The version that is installed, and what is written about the newest one
+    version: function () { return asRoot('cat ' + HOME + 'VERSION').then(function (r) { return String(r.stdoutString || '').trim(); }); },
+    newest: function () {
+      if (!Bridge) return root.demoCall('demo/newest').then(function (r) { return r.text; });
+      return new Promise(function (ok, no) {
+        var x = new XMLHttpRequest();
+        x.open('GET', 'https://luciano-gert.github.io/webos-quick-menu/tv.json?' + Date.now()); x.timeout = 15000;
+        x.onload = function () { if (x.status === 200) ok(x.responseText); else no(new Error('no answer')); };
+        x.onerror = x.ontimeout = function () { no(new Error('no answer')); };
+        x.send();
+      });
+    },
+    // The whole update, which goes on without this page. Answers "done" or "failed" if the page is still there then.
+    update: function (p, done, failed) {
+      return asRoot('sh ' + HOME + 'install.sh update ' + [p.url, p.hash, p.version, done, failed].map(quoted).join(' '), 420000).then(function (r) { return String(r.stdoutString || '').trim(); });
+    },
+    // The log of "Measure this TV": it takes some seconds. Answers with the address where a phone can get it.
+    measure: function (openings) {
+      return asRoot('sh ' + HOME + 'install.sh measure ' + btoa(openings), 90000).then(function (r) { return String(r.stdoutString || '').trim(); });
+    },
     launchParams: function () { try { return JSON.parse(sys.launchParams) || {}; } catch (e) { return {}; } },
     show: function () { if (sys && sys.activate) sys.activate(); },
+    // Tells when the TV brings this page's window up or puts it away. Not in a browser, where that is only a change of tabs.
+    shown: function (each) { if (sys) document.addEventListener('visibilitychange', function () { each(!document.hidden); }); },
     hide: function () { if (sys && sys.hide) sys.hide(); },
     close: function () { if (Bridge) root.close(); }
   };

@@ -2,6 +2,43 @@
    says itself which values it takes, whether it is a switch, a list or a number, and whether it applies now.
    A setting the TV does not have is not shown. Pages are flat and short on purpose: nothing is nested. */
 (function (root) {
+  // Drawn once here: for the menu, and for the page on a phone or computer
+  function icon(paths) {
+    return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
+  }
+  root.icon = icon;
+  var SCREEN = '<rect x="3" y="4.5" width="18" height="12.5" rx="2.5"/><path d="M9 20.5h6';
+  var ICON = root.ICON = {
+    lights: icon('<path d="M9.2 17.5h5.6M10.2 20.5h3.6M9.2 17.5c0-1.7-.5-2.500-1.300-3.200a5.900 5.900 0 118.200 0c-.8.7-1.300 1.500-1.300 3.200"/>'),
+    ambient: icon('<path d="M9.2 17.5h5.6M10.2 20.5h3.6M9.2 17.5c0-1.7-.5-2.5-1.3-3.2a5.9 5.9 0 118.2 0c-.8.7-1.3 1.5-1.3 3.2"/>'),
+    backlight: icon('<circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1"/>'),
+    picture: icon('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 16.5l4.7-4.4 3.6 3.3 3.4-3 5.3 4.6"/><circle cx="15.5" cy="9" r="1.2"/>'),
+    sound: icon('<path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5zM15.5 9.2a4 4 0 010 5.6M18 6.7a7.5 7.5 0 010 10.6"/>'),
+    screenOff: icon(SCREEN + 'M9.8 8.5l4.4 4.5M14.2 8.5L9.8 13"/>'),
+    sleepTimer: icon('<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5v-4M9.5 2.5h5M12 2.5V6M18.2 6.8l1.3-1.3"/>'),
+    gear: icon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-2.8 1.17V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-2.9-1.08l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 002.8 1.17l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>'),
+    next: icon('<path d="M9.5 5.5L16 12l-6.5 6.5"/>'),
+    plus: icon('<path d="M12 5v14M5 12h14"/>'),
+    back: icon('<path d="M14.5 5.5L8 12l6.5 6.5"/>'),
+    check: icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+    hdmi: icon('<path d="M4 8h16v5l-2.5 3h-11L4 13zM8 11h8"/>'),
+    tone: icon('<path d="M12 3.5s6.5 6.3 6.5 10.8a6.5 6.5 0 01-13 0C5.5 9.8 12 3.5 12 3.5z"/><path d="M12 17.5a3.2 3.2 0 003.2-3.2"/>'),
+    motion: icon('<circle cx="15" cy="12" r="5.5"/><path d="M3 8h4M2.5 12h4M3 16h4"/>'),
+    gaming: icon('<path d="M7.5 7h9a5 5 0 015 5.5l-.4 3.3a2.3 2.3 0 01-4.2 1L15.5 15h-7l-1.4 1.8a2.3 2.3 0 01-4.2-1l-.4-3.3A5 5 0 017.5 7z"/><path d="M8.5 9.7v2.6M7.2 11h2.6M15.5 11h.01"/>'),
+    tv: icon(SCREEN + '"/>'),
+    menu: icon('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
+    calibration: icon('<path d="M13.5 6.5l4 4M4 20l1-4L16.2 4.8a1.9 1.9 0 012.7 0l.3.3a1.9 1.9 0 010 2.7L8 19z"/>'),
+    network: icon('<path d="M3.5 9.5a12.5 12.5 0 0117 0M6.5 13a8 8 0 0111 0M9.5 16.3a3.7 3.7 0 015 0"/><path d="M12 19.3h.01"/>'),
+    cable: icon('<rect x="9" y="3.5" width="6" height="5" rx="1.2"/><rect x="3.5" y="15.5" width="6" height="5" rx="1.2"/><rect x="14.5" y="15.5" width="6" height="5" rx="1.2"/><path d="M12 8.5V12M6.5 15.5V12h11v3.5"/>'),
+    hdrDynamicToneMapping: icon('<path d="M3 18c5 0 6-12 18-12"/><path d="M3 21h18M3 21V4"/>'),
+    blackStabilizer: icon('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 000 16z" fill="currentColor"/>'),
+    inputOptimization: icon('<path d="M13 3L5.5 13.5H11L10 21l8-11h-5.5z"/>'),
+    fpsCounter: icon('<path d="M4.5 17a8.5 8.5 0 1115 0"/><path d="M12 14l4-5"/>'),
+    info: icon('<circle cx="12" cy="12" r="8.5"/><path d="M12 11.3V16M12 8.2h.01"/>'),
+    lock: icon('<rect x="6" y="11" width="12" height="8.5" rx="2"/><path d="M8.5 11V8.5a3.5 3.5 0 017 0V11"/>')
+  };
+  ICON.gameGenre = ICON.gaming;
+
   function s(category, key, more) { return Object.assign({ c: category, k: key }, more); }
   function p(key, more) { return s('picture', key, more); }
   function o(key) { return s('other', key); }
@@ -41,9 +78,98 @@
   }
   function cms(a) { return p('cms' + a, { needs: CMS, map: function (v) { return { k: 'colorManagement' + a + cap(v.colorManagementColorSystem) }; } }); }
 
+  /* Lip sync, the way LG's own menu does it: the switch is a bypass, so on is off there, and each sound output has a delay
+     of its own. avSync itself only says whether any of it applies. A TV without the bypass keeps the switch it has. */
+  var DELAYS = { external_arc: 'avSyncSpdif', external_optical: 'avSyncSpdif', wow_cast: 'avSyncSpdif', wisa_speaker: 'avSyncWisa', bt_soundbar: 'avSyncBtSoundbar', tv_speaker_bluetooth: 'avSyncBtSurround' };
+  var SYNC = ['avSync', 'avSyncBypassInput', 'soundOutput', 'avSyncSpeaker', 'avSyncSpdif', 'avSyncWisa', 'avSyncBtSoundbar', 'avSyncBtSurround'];
+  function lips(key) {
+    return s('sound', key, { needs: SYNC, pin: true, map: function (v, d) {
+      var skips = v.avSyncBypassInput !== undefined, own = DELAYS[v.soundOutput];
+      if (skips && (d.avSync || {}).visible === false) return { k: '' };
+      if (key === 'avSync') return skips ? { k: 'avSyncBypassInput', not: true } : { k: key };
+      return { k: v[own] === undefined ? key : own };
+    } });
+  }
+
+  /* ---- what is in the quick menu: by itself, and after somebody arranged it ----
+     own.quick has a list of ids for each view that was arranged, "tv" and "game" for the rows and "inputs", in their order. A view
+     without one shows what it always did: its own rows, and after them own.pins, the settings that were added in the full panel. */
+  function sdr(ctx) { return !/^sdr/i.test(ctx.range || ''); }
+  var LED = 'ambient.ambientBrightness', LIGHT = 'picture.backlight';
+  root.specId = function (s) { return s.act ? 'act.' + s.act : s.c + '.' + s.k; };
+  root.QUICK = {
+    // view: a row that looks different in the other one
+    rows: [p('backlight', { big: true, view: 'tv' }), p('pictureMode', { name: 'picture', icon: 'picture' }), p('hdrDynamicToneMapping', { name: 'tones', when: sdr }), s('other', 'blackStabilizer', { name: 'darkAreas' }),
+      p('backlight', { name: 'light', view: 'game' }), o('gameGenre'), s('other', 'inputOptimization', { name: 'delay' }), s('other', 'fpsCounter', { name: 'fpsShown' }), s('sound', 'soundMode', { name: 'sound', icon: 'sound' }), { act: 'lights' },
+      { act: 'screenOff' }, s('time', 'sleepTimer')],
+    // Nobody turns the screen off in the middle of a game: then it is on the TV page
+    tv: [LIGHT, 'picture.pictureMode', 'sound.soundMode', 'act.lights', 'act.screenOff', 'time.sleepTimer'],
+    game: ['picture.pictureMode', 'picture.hdrDynamicToneMapping', 'other.blackStabilizer', LIGHT, 'other.gameGenre', 'other.inputOptimization', 'other.fpsCounter', 'sound.soundMode', 'act.lights'],
+    most: { tv: 8, game: 11 },
+    // With one more. The brightness of the LEDs is right below that of the TV. While playing that one is a small row, and so is this, with the others.
+    plus: function (view, ids, id) {
+      var at = view === 'tv' && id === LED ? ids.indexOf(LIGHT) + 1 : 0;
+      return ids.indexOf(id) >= 0 ? ids : at ? ids.slice(0, at).concat(id, ids.slice(at)) : ids.concat(id);
+    },
+    // The list somebody made, if there is one. Each name once, and nothing that is not a name
+    mine: function (own, which) {
+      var l = (own.quick || {})[which];
+      return Array.isArray(l) ? l.filter(function (id, i) { return typeof id === 'string' && l.indexOf(id) === i; }) : null;
+    },
+    list: function (own, view) {
+      return root.QUICK.mine(own, view) || (own.pins || []).reduce(function (ids, id) { return root.QUICK.plus(view, ids, id); }, root.QUICK[view]);
+    },
+    // Can this row of the full panel be there?
+    fits: function (s) { return (!!s.k || s.act === 'screenOff') && (!s.map || !!s.pin) && s.c !== 'menu' && s.c !== 'net' && s.c !== 'sync' && s.k !== 'ambientHyperHDR'; }
+  };
+
+  /* LG's menus switch off more than the TV says itself: a row can be of no use while the TV calls it active. These are their
+     conditions, read from the menus of webOS 26. needs: what has to be known for it, of the same category; "all" has the others. Older TVs have
+     other menus, so there only what is marked with "always" counts. */
+  var LIMITS = {};
+  function limit(category, keys, needs, off, always) {
+    keys.forEach(function (k) { (LIMITS[category + '.' + k] = LIMITS[category + '.' + k] || []).push({ needs: needs, off: off, always: always }); });
+  }
+  root.limits = function (spec, older) { return (LIMITS[spec.c + '.' + spec.k] || []).filter(function (l) { return l.always || !older; }); };
+  function only(outputs) { return function (v) { return v.soundOutput !== undefined && outputs.indexOf(v.soundOutput) < 0; }; }
+  var OUT = ['soundOutput'], ARC = ['external_arc', 'tv_speaker_external_arc'];
+  var OWN = ['tv_speaker', 'tv_external_speaker', 'tv_speaker_external_arc', 'tv_speaker_headphone', 'tv_speaker_bluetooth', 'tv_speaker_wow_cast', 'tv_speaker_optical_arc'];   // the TV's own speakers play
+  limit('sound', ['audioBalance', 'tvSetupConfiguration'], OUT, only(OWN));
+  limit('sound', ['autoVolume'], OUT, only(OWN.concat('external_arc')));
+  limit('sound', ['supportATMOS'], OUT, only(OWN.concat('external_arc', 'flex_connector', 'bt_soundbar')));   // over Bluetooth it depends on the speaker
+  limit('sound', ['eArcSupport'], OUT, only(ARC));
+  limit('sound', ['soundOutputDigital'], OUT, only(ARC.concat('external_optical', 'wow_cast', 'tv_speaker_wow_cast')));
+  limit('sound', ['soundOutputDigital'], ['soundOutput', 'lgSoundSync'], function (v) { return v.soundOutput === 'external_optical' && v.lgSoundSync === 'on'; });
+  limit('sound', ['avSync', 'avSyncSpeaker'], SYNC, function (v, d) { return v.avSyncBypassInput !== undefined && ((d.avSync || {}).active === false || v.soundOutput === 'flex_connector'); }, true);
+  limit('sound', ['avSyncSpeaker'], SYNC, function (v, d) { return v.avSyncBypassInput === 'on' && (d.avSyncBypassInput || {}).active !== false; }, true);
+
+  // The three parts of LG's picture settings. Each can be closed, and all are in a picture mode a calibrator has locked.
+  function locked(v) { var by = (v.isfMode || {})[v.pictureMode]; return !!by && by !== 'none'; }
+  function part(flag, keys) {
+    limit('picture', keys, [flag, 'isfMode', 'pictureMode'], function (v) { return v[flag] === false || locked(v); });
+  }
+  part('brightnessActive', ['backlight', 'contrast', 'brightness', 'hdrDynamicToneMapping', 'peakBrightness', 'localDimming', 'dynamicContrast', 'expressionEnhancer', 'gamma', 'gammaLevel', 'nearBlackDetail', 'blackLevel']);
+  part('colorActive', ['color', 'tint', 'colorTemperature', 'colorGamut', 'dynamicColor', 'skinColor', 'grassColor', 'skyColor', 'whiteBalanceColorTemperature', 'whiteBalanceMethod',
+    'wbPoint', 'wbRed', 'wbGreen', 'wbBlue', 'wbLuminance', 'colorManagementColorSystem', 'cmsSaturation', 'cmsHue', 'cmsLuminance']);
+  part('clarityActive', ['sharpness', 'truMotionMode', 'truMotionJudder', 'truMotionBlur', 'motionProOLED', 'motionPro', 'realCinema', 'superResolution', 'dolbyPrecisionDetail', 'noiseReduction', 'mpegNoiseReduction', 'smoothGradation']);
+  // Energy saving sets the brightness itself then: LG's menu has "Energy Saving" in the place of the number.
+  limit('picture', ['backlight'], ['energySaving'], function (v) { return v.energySaving === 'auto' || v.energySaving === 'max'; });
+  // LG shows these two only while TruMotion is left to the user. That one is kept per app, and read with its own row: nothing to ask here.
+  limit('picture', ['truMotionJudder', 'truMotionBlur'], [], function (v) { return v.truMotionMode !== undefined && v.truMotionMode !== 'user'; });
+  limit('picture', ['gammaLevel'], ['gamma'], function (v, d) { return v.gamma !== undefined && v.gamma !== 'mediumHavingLevel' || (d.gamma || {}).active === false; });
+  // The single colours count only while "dynamicColor" leaves them to the user, on TVs where it can.
+  limit('picture', ['colorManagementColorSystem', 'cmsSaturation', 'cmsHue', 'cmsLuminance'], ['dynamicColor'], function (v, d) {
+    return ((d.dynamicColor || {}).values || []).indexOf('user') >= 0 && v.dynamicColor !== 'user';
+  });
+
+  // Game Optimizer is on or off for each input, and all of its settings with it. gameInput is not a setting: see read in menu.js.
+  limit('other', ['gameOptimization', 'inputOptimization', 'enableALLM', 'gameGenre', 'blackStabilizer', 'whiteStabilizer', 'darkMode', 'fpsCounter', 'enableQFT', 'freesync',
+    'gameAdjustContrast', 'gameBlackLevel', 'gameColorDepth', 'gameSharpness'], ['gameMode'], function (v) { return (v.gameMode || {})[v.gameInput] === 'off'; });
+  limit('other', ['gameAdjustContrast', 'gameBlackLevel', 'gameColorDepth', 'gameSharpness'], ['oledCareMode'], function (v, d, all) { return v.oledCareMode === 'on' || locked(all.picture || {}); });
+
   // Most used first; the last one sits at the bottom of the rail.
-  var cells = [{ cell: 'sync' }];
-  for (var i = 0; i < 20; i++) cells.push({ cell: i });
+  var cells = [{ act: 'cellSync', cell: 'sync' }];   // Hue Sync and up to twenty rooms: see hue.js
+  for (var i = 0; i < 20; i++) cells.push({ act: 'cell' + i, cell: i });
   root.PAGES = [
     { id: 'picture', perInput: true, rows: [
       p('pictureMode', { needs: ['pictureMode', 'pictureSettingModified'] }), p('backlight', { big: true }),
@@ -53,22 +179,22 @@
       p('colorTemperature'), p('hdrDynamicToneMapping'), s('aspectRatio', 'arcPerApp', { app: true }),
       p('energySaving'), p('eyeComfortMode'), p('filmMakerMode')] },
     { id: 'sound', rows: [
-      s('sound', 'soundMode'), s('sound', 'soundOutput', { only: ['tv_speaker', 'external_arc', 'external_optical'] }), { act: 'bluetooth' },
+      s('sound', 'soundMode'), s('sound', 'soundOutput'), { act: 'bluetooth' },
       s('sound', 'audioBalance'), s('sound', 'autoVolume'), s('sound', 'supportATMOS'), s('sound', 'volumeControl'),
-      s('sound', 'avSync'), s('sound', 'avSyncSpeaker'), s('sound', 'eArcSupport'), s('sound', 'soundOutputDigital'),
+      lips('avSync'), lips('avSyncSpeaker'), s('sound', 'eArcSupport'), s('sound', 'soundOutputDigital'),
       audio(1), audio(2), audio(3), audio(4), s('sound', 'tvSetupConfiguration'), s('sound', 'tvPowerSound')] },
     { id: 'network', rows: [
-      s('net', 'wifi')].concat([0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return { act: 'net', slot: i }; }), [{ act: 'otherNet' },
+      s('net', 'wifi')].concat([0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return { act: 'net', slot: i }; }), [{ act: 'netSearch' }, { act: 'otherNet' },
       s('net', 'fixed', { gap: true }), { act: 'ip' }, s('net', 'dns'), s('network', 'wolwowlOnOff'), { act: 'mac' }]) },
     { id: 'gaming', perInput: true, rows: [].concat(port('gameOptimization', 'gameOptimizationPort'), port('uhdDeepColor', 'uhdDeepColor'), [
       o('gameOptimization'), o('inputOptimization'), o('enableALLM'), o('gameGenre'), o('blackStabilizer'), o('whiteStabilizer'),
       o('darkMode'), o('fpsCounter'), o('qmsVrr'), o('enableQFT'), o('freesync')]) },
     { id: 'tone', perInput: true, rows: [
-      p('peakBrightness'), p('dynamicContrast'), p('expressionEnhancer'), p('gamma'), p('gammaLevel'), p('nearBlackDetail'),
+      p('peakBrightness'), p('localDimming'), p('dynamicContrast'), p('expressionEnhancer'), p('gamma'), p('gammaLevel'), p('nearBlackDetail'), p('blackLevel', { name: 'videoRange' }),   // LG calls it blackLevel, and the black level "brightness"
       p('colorGamut'), p('tint'), p('dynamicColor'), p('skinColor'), p('grassColor'), p('skyColor')] },
     { id: 'motion', perInput: true, rows: [
-      p('truMotionMode', { app: true }), p('truMotionJudder'), p('truMotionBlur'), p('motionProOLED'), p('realCinema'),
-      p('superResolution'), p('noiseReduction'), p('mpegNoiseReduction'), p('smoothGradation'), s('aspectRatio', 'justScan', { app: true })] },
+      p('truMotionMode', { app: true }), p('truMotionJudder'), p('truMotionBlur'), p('motionProOLED'), p('motionPro'), p('realCinema'),
+      p('superResolution'), p('dolbyPrecisionDetail'), p('noiseReduction'), p('mpegNoiseReduction'), p('smoothGradation'), s('aspectRatio', 'justScan', { app: true })] },
     { id: 'calibration', perInput: true, rows: [
       p('whiteBalanceColorTemperature'), p('whiteBalanceMethod'),
       p('wbPoint', { needs: WB, map: function (v) { return { k: pointKey(v), name: code(v) ? 'wbStep' : 'wbPoint' }; } }),
@@ -76,14 +202,16 @@
       p('colorManagementColorSystem', { gap: true }), cms('Saturation'), cms('Hue'), cms('Luminance'),
       { act: 'copyAll', gap: true }, { act: 'resetPicture' }] },
     { id: 'tv', rows: [
-      s('time', 'sleepTimer'), p('screenShift'), p('logoLuminanceAdjust'), s('option', 'screenSaverTimer'),
+      s('time', 'sleepTimer'), { act: 'screenOff' }, p('screenShift'), p('logoLuminanceAdjust'), s('option', 'screenSaverTimer'),
       o('simplinkEnable'), o('simplinkAutoPowerOn'), o('uhdDeepColor'), s('option', 'quickStartMode'), s('time', 'autoOff15Min'),
       s('option', 'standByLight'), o('lgLogoDisplay'), s('option', 'pointerSpeed'), s('option', 'pointerSize')] },
-    { id: 'lights', rows: [{ act: 'hueState' }, { sync: true }].concat(cells, [{ lamp: true }, { tint: true },
+    { id: 'ambient', rows: [s('ambient', 'ambientPower'), s('ambient', 'ambientBrightness', { step: 5 }), s('ambient', 'ambientMode'), s('ambient', 'ambientPreset'), s('ambient', 'ambientColor'),
+      { act: 'ambientHost', gap: true }, { act: 'ambientStatus' }, s('ambient', 'ambientHyperHDR')] },
+    { id: 'lights', rows: [{ act: 'hueState' }, { act: 'syncState', sync: true }].concat(cells, [{ act: 'lamp', lamp: true }, { act: 'lampTint', tint: true },
       s('sync', 'syncMode', { seg: true }), s('sync', 'syncPower', { seg: true }), s('sync', 'syncLevel', { step: 5, wide: true }), { act: 'syncMore' }, s('sync', 'syncBack'), s('sync', 'syncArea'), s('sync', 'syncAuto'), { act: 'hueForget' }]) },
-    { id: 'theme', rows: [s('menu', 'lookMode'), s('menu', 'lookFor'), s('menu', 'theme', { gap: true }), s('menu', 'themeStyle'), s('menu', 'themeColor'), s('menu', 'transparency', { step: 5 }), s('menu', 'blur', { step: 5 }), s('menu', 'bend', { step: 5 }), s('menu', 'side'), s('menu', 'attached'), { act: 'lookReset', gap: true }] },
-    { id: 'menu', rows: [s('menu', 'menuBrightness', { step: 5 }), s('menu', 'shrink'), s('menu', 'tvInfo'), s('menu', 'weather'), s('menu', 'brightnessStep'), s('menu', 'language'), s('menu', 'hue'), s('menu', 'lampLook')] },
-    { id: 'info', rows: [{ act: 'resolution' }, { act: 'format' }, { act: 'range' }, { act: 'variable' }, { act: 'usage', gap: true }, { act: 'model' }, { act: 'software' },
+    { id: 'menu', rows: [s('menu', 'menuBrightness', { step: 5 }), s('menu', 'shrink'), s('menu', 'tvInfo'), s('menu', 'signal'), s('menu', 'weather'), s('menu', 'brightnessStep'), s('menu', 'language'), s('menu', 'hue'), s('menu', 'lampLook'), s('menu', 'ambient'), s('menu', 'pointer'), { act: 'reorder' }, s('menu', 'startOn'),
+      s('menu', 'lookMode', { gap: true }), s('menu', 'lookFor'), s('menu', 'theme'), s('menu', 'themeStyle'), s('menu', 'themeColor'), s('menu', 'transparency', { step: 5 }), s('menu', 'blur', { step: 5 }), s('menu', 'bend', { step: 5 }), s('menu', 'side'), s('menu', 'attached'), { act: 'lookReset' }] },
+    { id: 'info', rows: [{ act: 'resolution' }, { act: 'format' }, { act: 'range' }, { act: 'variable' }, { act: 'usage', gap: true }, { act: 'model' }, { act: 'software' }, { act: 'updates' }, { act: 'opening', gap: true }, { act: 'measure' },
       { act: 'cleanPixels', gap: true }, { act: 'restart' }, { launch: 'com.palm.app.settings', name: 'openLg' }] }
   ];
 })(window);

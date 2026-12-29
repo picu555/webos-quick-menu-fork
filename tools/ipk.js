@@ -11,16 +11,18 @@ fs.cpSync(path.join(ROOT, 'tv-app'), app, { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'app/icon.png'), path.join(app, 'icon.png'));
 fs.writeFileSync(path.join(app, 'appinfo.json'), JSON.stringify(info, null, 2));
 // Only what the project itself has in git, without what the TV does not need
-for (const f of execFileSync('git', ['ls-files', 'app', 'glasshouse', 'logo-page', 'tools', 'tweaks', 'splash/presets', 'install.sh', 'quick-menu.sh', 'LICENSE', 'VERSION'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n'))
+for (const f of execFileSync('git', ['ls-files', 'app', 'logo-page', 'tools', 'tweaks', 'webos5', 'splash/presets', 'install.sh', 'quick-menu.sh', 'LICENSE', 'VERSION'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n'))
   if (!/^tools\/(ipk|speed)\.js$/.test(f)) { const to = path.join(app, 'project', f); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), to); }
 fs.mkdirSync(pkg, { recursive: true });
 fs.writeFileSync(path.join(pkg, 'packageinfo.json'), JSON.stringify({ app: id, id, loc_name: info.title, package_format_version: 2, vendor: info.vendor, version }));
 fs.mkdirSync(path.join(T, 'control'));
 fs.writeFileSync(path.join(T, 'control/control'), `Package: ${id}\nVersion: ${version}\nSection: misc\nPriority: optional\nArchitecture: all\nInstalled-Size: 2000000\nMaintainer: N/A <nobody@example.com>\nDescription: ${info.title}\nwebOS-Package-Format-Version: 2\nwebOS-Packager-Version: x.y.x\n`);
-const tar = d => execFileSync('tar', ['--format', 'ustar', '--uid', '0', '--gid', '0', '--uname', 'root', '--gname', 'root', '-czf', '-', ...fs.readdirSync(path.join(T, d))], { cwd: path.join(T, d), maxBuffer: 1e8, env: { ...process.env, COPYFILE_DISABLE: '1' } });
+// The tar of Linux has other words for it than the one of a Mac
+const ROOTS = /GNU/.test(execFileSync('tar', ['--version'], { encoding: 'utf8' })) ? ['--owner=root:0', '--group=root:0'] : ['--uid', '0', '--gid', '0', '--uname', 'root', '--gname', 'root'];
+const tar = d => execFileSync('tar', ['--format', 'ustar', ...ROOTS, '-czf', '-', ...fs.readdirSync(path.join(T, d))], { cwd: path.join(T, d), maxBuffer: 1e8, env: { ...process.env, COPYFILE_DISABLE: '1' } });
 fs.writeFileSync(path.join(T, 'debian-binary'), '2.0\n'); for (const d of ['control', 'data']) fs.writeFileSync(path.join(T, d + '.tar.gz'), tar(d));
 fs.mkdirSync(path.join(ROOT, 'dist'), { recursive: true });
-execFileSync(process.execPath, ['--no-deprecation', path.join(ROOT, 'webos5/ipk.js'), path.join(ROOT, 'dist', name), ...['debian-binary', 'control.tar.gz', 'data.tar.gz'].map(f => path.join(T, f))]);
+execFileSync(process.execPath, [path.join(ROOT, 'webos5/ipk.js'), path.join(ROOT, 'dist', name), ...['debian-binary', 'control.tar.gz', 'data.tar.gz'].map(f => path.join(T, f))]);
 const ipk = fs.readFileSync(path.join(ROOT, 'dist', name)); fs.rmSync(T, { recursive: true });
 
 const iconUri = 'https://raw.githubusercontent.com/Luciano-Gert/webos-quick-menu/main/app/icon.png', text = 'A fast, black quick menu for the Settings button of your remote. Open the app after installing it.';

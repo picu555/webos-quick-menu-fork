@@ -1,4 +1,5 @@
-/* The logo page. With Glasshouse it is part of Glasshouse's own server, which checks the password; without: alone.js.
+/* The logo page. alone.js is the server around it, and knows who may in. Up to 1.5.2 Glasshouse could be that too, with its own
+   password, and where it was it still is.
    Written for old TVs as well: no modern syntax. */
 'use strict';
 var fs = require('fs'), path = require('path'), child = require('child_process'), inputs = require('../tools/inputs.js');
@@ -26,23 +27,39 @@ function clean(id, want, had) {
   } else if (want.keep && had && had.logo) o.logo = had.logo;
   return o;
 }
+// What is in the quick menu: what was sent from here last, unless the menu took that over already and may have been arranged there since
+function arranged() {
+  var m = inputs.memory(), sent = inputs.saved().quick, own = m.own, late = sent && sent.at !== own.quickAt;
+  return { quick: late ? sent.lists : own.quick, pins: late && !sent.lists ? [] : own.pins || [], ambient: own.ambient, offered: m.seen.offered || [] };
+}
+// Lists of names of settings, and nothing else. None at all: as it came.
+function lists(want) {
+  var out = {};
+  if (!want) return undefined;
+  [['tv', /^[a-zA-Z]+\.\w{1,60}$/], ['game', /^[a-zA-Z]+\.\w{1,60}$/], ['inputs', /^HDMI_[1-4]$/]].forEach(function (l) {
+    if (Array.isArray(want[l[0]])) out[l[0]] = want[l[0]].filter(function (id, i, all) { return typeof id === 'string' && l[1].test(id) && all.indexOf(id) === i; }).slice(0, 20);
+  });
+  return out;
+}
 function save(body, cb) {
   var had = inputs.saved(), next = {};
   try {
     inputs.IDS.forEach(function (id) { if (body.inputs && body.inputs[id]) next[id] = clean(id, body.inputs[id], had[id]); });
-    if (inputs.IDS.every(function (id) { return next[id] && next[id].hidden; })) throw new Error('At least one input has to stay visible.');
-    Object.keys(next).forEach(function (id) {
+    inputs.IDS.forEach(function (id) {
       var o = next[id];
+      if (!o) return;
       if (o.png) { inputs.write(path.join(MINE, id + '.png'), o.png); delete o.png; }
       if (o.preset || o.logo) inputs.splash(id, o.preset);
     });
+    if (body.quick) next.quick = { at: Date.now(), lists: lists(body.quick.lists) }; else if (had.quick) next.quick = had.quick;
     inputs.save(next);
   } catch (e) { return cb({ ok: false, error: e.message }); }
-  if (!fs.existsSync(path.join(ROOT, 'quick-menu.sh'))) return cb({ ok: true, reloaded: true });   // older TVs: the menu is loaded at every opening
+  if (!fs.existsSync(path.join(ROOT, 'quick-menu.sh'))) {   // older TVs: closed, it is loaded again by itself (webos5/bridge.js)
+    child.spawn('luna-send', ['-n', '1', 'luna://com.webos.applicationManager/closeByAppId', '{"id":"io.github.lucianogert.quickmenu.panel"}'], { stdio: 'ignore' }).on('error', function () {});
+    return cb({ ok: true, reloaded: true });
+  }
   child.execFile('sh', [path.join(ROOT, 'quick-menu.sh'), 'reload'], { timeout: 15000 }, function (e) {
     cb({ ok: true, reloaded: !e });
-    // The home has the logos inside its page: Glasshouse restarts for them, after this answer is out.
-    setTimeout(function () { child.spawn('sh', [path.join(ROOT, 'install.sh'), 'refresh'], { detached: true, stdio: 'ignore' }).on('error', function () {}).unref(); }, 500);
   });
 }
 
@@ -50,10 +67,18 @@ function save(body, cb) {
 exports.handle = function (req, res, p, ctx) {
   var m;
   if (p === '/quick-menu' || p === '/quick-menu/') return file(res, path.join(__dirname, 'form.html'));
-  if ((m = /^\/quick-menu\/(config\.js|(?:logos|fonts)\/[\w-]+\.(?:png|svg|ttf))$/.exec(p))) return file(res, path.join(APP, m[1]));
+  if ((m = /^\/quick-menu\/((?:config|languages|labels|pages)\.js|languages\/[a-z]+\.js|(?:logos|fonts)\/[\w-]+\.(?:png|svg|ttf))$/.exec(p))) return file(res, path.join(APP, m[1]));
   if (!ctx.allowed) return answer(res, 401, { ok: false, error: ctx.refused || 'password' });
   if ((m = /^\/quick-menu\/(mine\/HDMI_[1-4]\.png)$/.exec(p))) return file(res, path.join(APP, m[1]));
-  if (p === '/api/quick-menu/inputs' && req.method === 'GET') return inputs.tvNames(function (names) { answer(res, 200, { ok: true, inputs: inputs.saved(), tv: names, typed: inputs.typed() }); });
+  // The log that "Measure this TV" has written: to read, to copy, and as a file
+  if (p === '/log' || p === '/quick-menu-log.txt') return fs.readFile(path.join(ROOT, 'state/measure.txt'), 'utf8', function (e, log) {
+    if (e) return answer(res, 404, { ok: false, error: 'not found' });
+    if (p !== '/log') { res.setHeader('Content-Disposition', 'attachment; filename="quick-menu-log.txt"'); return answer(res, 200, log, 'text/plain; charset=utf-8'); }
+    fs.readFile(path.join(__dirname, 'log.html'), 'utf8', function (e, html) {
+      answer(res, 200, String(html).replace('LOG', function () { return log.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }), TYPES['.html']);
+    });
+  });
+  if (p === '/api/quick-menu/inputs' && req.method === 'GET') return inputs.tvNames(function (names) { answer(res, 200, { ok: true, inputs: inputs.saved(), tv: names, typed: inputs.typed(), menu: arranged() }); });
   if (p === '/api/quick-menu/inputs' && req.method === 'POST') return ctx.body(req, res, function (b) { save(b, function (r) { answer(res, r.ok ? 200 : 400, r); }); }, 2500000);
   answer(res, 404, { ok: false, error: 'not found' });
 };
