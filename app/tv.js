@@ -321,6 +321,33 @@
   function nextTo(name) { return decodeURI(location.pathname).replace(/[^\/]*$/, name); }
   var CHANNEL = 'org.webosbrew.hbchannel.service/', HOME = '/var/lib/webos-quick-menu/';
   function asRoot(command, patience) { return call(CHANNEL + 'exec', { command: command }, null, patience, true); }
+  /* The Hue Bridge. A page cannot ask it, so tools/hue.js does. It is started when it is needed, and tells the word that lets
+     this page in. What goes wrong comes back as e.why. */
+  var hueWord = '', hueWaking = null, HUE = HOME + 'tools/hue.js';
+  function hueSay(o) {
+    return new Promise(function (ok, no) {
+      var x = new XMLHttpRequest();
+      if (!hueWord) return no(new Error('no word'));
+      x.open('POST', 'http://127.0.0.1:18441/' + hueWord); x.timeout = o.do === 'begin' ? 30000 : 15000;
+      x.onload = function () { var r; try { r = JSON.parse(x.responseText); } catch (e) { return no(e); } if (r.error === 'word') no(new Error('word')); else ok(r); };
+      x.onerror = x.ontimeout = function () { no(new Error('not there')); };
+      x.send(JSON.stringify(o));
+    });
+  }
+  function hueWake() {
+    return hueWaking || (hueWaking = asRoot('node ' + HUE + ' start', 10000).then(function (r) { hueWaking = null; hueWord = String(r.stdoutString || '').trim(); }, function (e) { hueWaking = null; throw e; }));
+  }
+  function hue(o) {
+    return (Bridge ? hueSay(o).catch(function () { return hueWake().then(function () { return hueSay(o); }); }) : root.demoHue(o)).then(function (r) {
+      if (r.error) { var e = new Error('hue: ' + r.error); e.why = r.error; throw e; }
+      return r;
+    });
+  }
+  // The weather, from Glasshouse on this TV: see tools/weather.js
+  function weather() {
+    if (!Bridge) return root.demoWeather();
+    return asRoot('node ' + HOME + 'tools/weather.js', 10000).then(function (r) { return JSON.parse(r.stdoutString); });
+  }
   function quoted(s) { return "'" + s.replace(/["\\\x00-\x1f]/g, ' ').replace(/'/g, "'\\''") + "'"; }
   // Small pictures of what is on screen: live/picture.py hands one over each time it is asked. take: gets them, ready: now it can be
   // asked, lost: it is gone, or this TV does not have it.
@@ -348,7 +375,7 @@
     // The TV draws the pointer itself, so it is asked to leave it out
     pointer: function (on) { if (sys && sys.setCursor && on === unseen) { unseen = !on; sys.setCursor(on ? 'default' : 'blank'); } },
     pictures: pictures,
-    net: net, bt: bt, about: about, system: system, appTitle: appTitle, live: live, watch: watch, clock: clock, resetPicture: resetPicture,
+    net: net, bt: bt, about: about, system: system, appTitle: appTitle, syncApp: 'com.lighting.huesync', hue: hue, canHue: !Via, weather: weather, canWeather: !Via, live: live, watch: watch, clock: clock, resetPicture: resetPicture,
     cleanPixels: function (full) { return call('com.webos.service.oledepl/setPixelRefresherMode', { mode: full ? 'start_now' : 'light' }); },
     // older TVs only have power/reboot
     restart: function () { return call('com.webos.service.tvpower/power2/reboot', { reason: 'micomReset' }).catch(function () { return call('com.webos.service.tvpower/power/reboot', { reason: 'micomReset' }); }); },

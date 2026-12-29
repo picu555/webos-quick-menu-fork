@@ -87,11 +87,11 @@ var Menu = (function () {
   function specOf(id) {   // and the page it is on
     var base = QUICK[view].indexOf(id) >= 0 && QUICK.rows.filter(function (s) { return specId(s) === id && (!s.view || s.view === view); })[0], found = null;
     PAGES.forEach(function (p) { p.rows.forEach(function (s) { if (!found && specId(s) === id) found = { spec: base || s, page: p.id }; }); });
-    return found;
+    return found || base && { spec: base, page: 'lights' };   // the lights are only in the quick menu
   }
   function onTv(id) { return !offered.length || offered.indexOf(id) >= 0; }
   // Not here: what this TV does not have, and a page that is turned off. It stays in the list.
-  function visible(id) { var s = specOf(id); return !!s && (s.page !== 'ambient' || own.ambient === 'on') && (QUICK[view].indexOf(id) < 0 || onTv(id)); }
+  function visible(id) { var s = specOf(id); return !!s && (s.page !== 'ambient' || own.ambient === 'on') && (s.page !== 'lights' || offered.indexOf(id) >= 0) && (QUICK[view].indexOf(id) < 0 || onTv(id)); }
   function ids(which) { return which === 'inputs' ? shown : QUICK.list(own, view); }
   function keep(which, list) {
     if (which === 'inputs') { Object.keys(state).forEach(function (id) { var is = list.indexOf(id) >= 0; if (is === state[id].hidden) state[id].show(is); }); shown = list; }

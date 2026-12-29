@@ -48,6 +48,7 @@
   function full() {
     var tabs = [].filter.call($('#rail').children, shown), row = $('#full .row.focus');
     if ($('#full').classList.contains('solo')) return row ? [around([row], 0)] : [];
+    if ($('#full').classList.contains('mini')) { var one = around([$('#full .body .area'), $('#help')], INSET); one.y -= INSET; one.h += 2 * INSET; return [one]; }   // a page alone
     var body = around([$('#full .body .area')], INSET), rail = around(tabs.slice(0, -1), INSET), last = around(tabs.slice(-1), INSET), right = body.x + body.w;
     [rail, last].forEach(function (p) { p.y -= INSET; p.h += 2 * INSET; });
     body.x = rail.x + rail.w + GAP; body.w = right - body.x; body.y = rail.y; body.h = last.y + last.h - rail.y;

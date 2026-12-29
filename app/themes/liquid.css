@@ -54,3 +54,23 @@
 .theme-liquid .arranging #main .input.focus{box-shadow:inset 0 0 0 3px var(--fg)}
 .theme-liquid .arranging #main .free:not(.focus){box-shadow:inset 0 0 0 2px var(--bars)}
 .theme-liquid .arranging #main .row.focus{background-color:var(--plate-held)}
+
+/* The lights: thin lines around the cards, they lie on one piece already */
+.theme-liquid .room{border-radius:28px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2)}
+.theme-liquid .room .focus .dot2.on{box-shadow:0 0 0 3px #fff,0 0 0 6px #111318}
+.theme-liquid .room .focus .pill{border-color:#111318;background:#111318;color:#fff}
+.theme-liquid #full .act-hueForget{border:2px solid rgba(255,255,255,.4)}
+.theme-liquid .shade.focus.item:not(.input):not(.field){--fg:inherit;background:none;color:inherit;box-shadow:inset 0 0 0 3px #fff}
+.theme-liquid #full .duo .item.focus{background-color:rgba(250,250,252,var(--logo))}
+.theme-liquid .lit #full .duo .item.focus{background:none}
+.theme-liquid .lit .shade.focus.item:not(.input):not(.field){color:#111318;box-shadow:none}
+.theme-liquid .cell{border-radius:26px}
+.theme-liquid .tiled .cell.focus:not(.input):not(.field){--fg:#fff;--dim:rgba(255,255,255,.8);background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 3px #fff;color:#fff}
+.theme-liquid .tiled .cell.lit.focus:not(.input):not(.field){background:rgba(var(--lit),.34)}
+.theme-liquid .listed .cell.focus .pic{color:inherit}
+
+/* The weather */
+.theme-liquid #card{background:rgb(13,15,21);border-color:rgba(255,255,255,.4)}
+.theme-liquid #sky{margin-top:28px}
+.theme-liquid .mini .body{padding:11px 23px}
+.theme-liquid .under{height:54px}

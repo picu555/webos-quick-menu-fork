@@ -36,6 +36,7 @@
         Promise.all([TV.newest().then(read), installed()]).then(function (r) {
           busy = false;
           if (!newer(r[0].version, r[1])) return say(Labels.value('', 'newest'));
+          if (root.MENU_CONFIG.fork) return say(r[0].version, 'updateFork');
           say('');
           menu.ask(at, Labels.help('updateNow').replace('{n}', r[0].version), Labels.app('update'), function () { update(r[0]); });
         }).catch(failed);

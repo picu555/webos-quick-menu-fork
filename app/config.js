@@ -1,5 +1,7 @@
 /* What the menu knows without being told. Your own names and logos come from the logo page and live in mine/. */
 window.MENU_CONFIG = {
+  // This is a version of its own: "Check for updates" tells about a newer original, and does not install it over this one. See updates.js
+  fork: true,
   // Devices that are recognised by the name the TV gives them. h: the logo's height, so they all look the same size.
   // tone: the color of the menu for it, where a theme has colors and "Match my input" is chosen.
   presets: {
@@ -7,7 +9,7 @@ window.MENU_CONFIG = {
     ps5: { name: 'PlayStation 5', logo: 'logos/ps5.svg', tone: 'blue', h: 48, match: /playstation|\bps[345]\b/i },
     'switch': { name: 'Nintendo Switch', logo: 'logos/switch.svg', tone: 'red', h: 44, match: /nintendo|\bswitch ?\d?\b/i },
     mac: { name: 'Mac', logo: 'logos/mac.svg', tone: 'silver', h: 46, match: /\bi?mac(book)?\b/i },
-    pc: { name: 'PC', logo: 'logos/pc.svg', tone: 'violet', h: 42, match: /\bpc\b|\bwindows\b/i }
+    pc: { name: 'PC', logo: 'logos/pc.svg', tone: 'violet', h: 46, match: /\bpc\b|\bwindows\b/i }
   },
   recognise: function (name) {
     var presets = this.presets;

@@ -142,6 +142,7 @@ case "$1" in
   remove)
     [ -d $ROOT ] || { echo "not installed"; exit 0; }
     glasshouse "$HERE"; sh $ROOT/tweaks/splash.sh off; sh $ROOT/tweaks/banner.sh off; echo "menu: $(sh $ROOT/quick-menu.sh off)"
+    node $ROOT/tools/hue.js quit 2>/dev/null; rm -f $ROOT/state/hue.json   # the key to the Hue Bridge goes too
     rm -f $HOOK $ROOT/state/parts
     echo "Removed. $ROOT is no longer used, it still has your logos. Restart the TV before deleting it." ;;
   *)

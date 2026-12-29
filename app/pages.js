@@ -9,6 +9,7 @@
   root.icon = icon;
   var SCREEN = '<rect x="3" y="4.5" width="18" height="12.5" rx="2.5"/><path d="M9 20.5h6';
   var ICON = root.ICON = {
+    lights: icon('<path d="M9.2 17.5h5.6M10.2 20.5h3.6M9.2 17.5c0-1.7-.5-2.500-1.300-3.200a5.900 5.900 0 118.200 0c-.8.7-1.300 1.500-1.300 3.200"/>'),
     ambient: icon('<path d="M9.2 17.5h5.6M10.2 20.5h3.6M9.2 17.5c0-1.7-.5-2.5-1.3-3.2a5.9 5.9 0 118.2 0c-.8.7-1.3 1.5-1.3 3.2"/>'),
     backlight: icon('<circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1"/>'),
     picture: icon('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 16.5l4.7-4.4 3.6 3.3 3.4-3 5.3 4.6"/><circle cx="15.5" cy="9" r="1.2"/>'),
@@ -99,11 +100,11 @@
   root.QUICK = {
     // view: a row that looks different in the other one
     rows: [p('backlight', { big: true, view: 'tv' }), p('pictureMode', { name: 'picture', icon: 'picture' }), p('hdrDynamicToneMapping', { name: 'tones', when: sdr }), s('other', 'blackStabilizer', { name: 'darkAreas' }),
-      p('backlight', { name: 'light', view: 'game' }), o('gameGenre'), s('other', 'inputOptimization', { name: 'delay' }), s('other', 'fpsCounter', { name: 'fpsShown' }), s('sound', 'soundMode', { name: 'sound', icon: 'sound' }),
+      p('backlight', { name: 'light', view: 'game' }), o('gameGenre'), s('other', 'inputOptimization', { name: 'delay' }), s('other', 'fpsCounter', { name: 'fpsShown' }), s('sound', 'soundMode', { name: 'sound', icon: 'sound' }), { act: 'lights' },
       { act: 'screenOff' }, s('time', 'sleepTimer')],
     // Nobody turns the screen off in the middle of a game: then it is on the TV page
-    tv: [LIGHT, 'picture.pictureMode', 'sound.soundMode', 'act.screenOff', 'time.sleepTimer'],
-    game: ['picture.pictureMode', 'picture.hdrDynamicToneMapping', 'other.blackStabilizer', LIGHT, 'other.gameGenre', 'other.inputOptimization', 'other.fpsCounter', 'sound.soundMode'],
+    tv: [LIGHT, 'picture.pictureMode', 'sound.soundMode', 'act.lights', 'act.screenOff', 'time.sleepTimer'],
+    game: ['picture.pictureMode', 'picture.hdrDynamicToneMapping', 'other.blackStabilizer', LIGHT, 'other.gameGenre', 'other.inputOptimization', 'other.fpsCounter', 'sound.soundMode', 'act.lights'],
     most: { tv: 8, game: 11 },
     // With one more. The brightness of the LEDs is right below that of the TV. While playing that one is a small row, and so is this, with the others.
     plus: function (view, ids, id) {
@@ -119,7 +120,7 @@
       return root.QUICK.mine(own, view) || (own.pins || []).reduce(function (ids, id) { return root.QUICK.plus(view, ids, id); }, root.QUICK[view]);
     },
     // Can this row of the full panel be there?
-    fits: function (s) { return (!!s.k || s.act === 'screenOff') && (!s.map || !!s.pin) && s.c !== 'menu' && s.c !== 'net' && s.k !== 'ambientHyperHDR'; }
+    fits: function (s) { return (!!s.k || s.act === 'screenOff') && (!s.map || !!s.pin) && s.c !== 'menu' && s.c !== 'net' && s.c !== 'sync' && s.k !== 'ambientHyperHDR'; }
   };
 
   /* LG's menus switch off more than the TV says itself: a row can be of no use while the TV calls it active. These are their
@@ -167,6 +168,8 @@
   limit('other', ['gameAdjustContrast', 'gameBlackLevel', 'gameColorDepth', 'gameSharpness'], ['oledCareMode'], function (v, d, all) { return v.oledCareMode === 'on' || locked(all.picture || {}); });
 
   // Most used first; the last one sits at the bottom of the rail.
+  var cells = [{ act: 'cellSync', cell: 'sync' }];   // Hue Sync and up to twenty rooms: see hue.js
+  for (var i = 0; i < 20; i++) cells.push({ act: 'cell' + i, cell: i });
   root.PAGES = [
     { id: 'picture', perInput: true, rows: [
       p('pictureMode', { needs: ['pictureMode', 'pictureSettingModified'] }), p('backlight', { big: true }),
@@ -204,7 +207,9 @@
       s('option', 'standByLight'), o('lgLogoDisplay'), s('option', 'pointerSpeed'), s('option', 'pointerSize')] },
     { id: 'ambient', rows: [s('ambient', 'ambientPower'), s('ambient', 'ambientBrightness', { step: 5 }), s('ambient', 'ambientMode'), s('ambient', 'ambientPreset'), s('ambient', 'ambientColor'),
       { act: 'ambientHost', gap: true }, { act: 'ambientStatus' }, s('ambient', 'ambientHyperHDR')] },
-    { id: 'menu', rows: [s('menu', 'menuBrightness', { step: 5 }), s('menu', 'shrink'), s('menu', 'tvInfo'), s('menu', 'signal'), s('menu', 'brightnessStep'), s('menu', 'language'), s('menu', 'ambient'), s('menu', 'pointer'), { act: 'reorder' }, s('menu', 'startOn'),
+    { id: 'lights', rows: [{ act: 'hueState' }, { act: 'syncState', sync: true }].concat(cells, [{ act: 'lamp', lamp: true }, { act: 'lampTint', tint: true },
+      s('sync', 'syncMode', { seg: true }), s('sync', 'syncPower', { seg: true }), s('sync', 'syncLevel', { step: 5, wide: true }), { act: 'syncMore' }, s('sync', 'syncBack'), s('sync', 'syncArea'), s('sync', 'syncAuto'), { act: 'hueForget' }]) },
+    { id: 'menu', rows: [s('menu', 'menuBrightness', { step: 5 }), s('menu', 'shrink'), s('menu', 'tvInfo'), s('menu', 'signal'), s('menu', 'weather'), s('menu', 'brightnessStep'), s('menu', 'language'), s('menu', 'hue'), s('menu', 'lampLook'), s('menu', 'ambient'), s('menu', 'pointer'), { act: 'reorder' }, s('menu', 'startOn'),
       s('menu', 'lookMode', { gap: true }), s('menu', 'lookFor'), s('menu', 'theme'), s('menu', 'themeStyle'), s('menu', 'themeColor'), s('menu', 'transparency', { step: 5 }), s('menu', 'blur', { step: 5 }), s('menu', 'bend', { step: 5 }), s('menu', 'side'), s('menu', 'attached'), { act: 'lookReset' }] },
     { id: 'info', rows: [{ act: 'resolution' }, { act: 'format' }, { act: 'range' }, { act: 'variable' }, { act: 'usage', gap: true }, { act: 'model' }, { act: 'software' }, { act: 'updates' }, { act: 'opening', gap: true }, { act: 'measure' },
       { act: 'cleanPixels', gap: true }, { act: 'restart' }, { launch: 'com.palm.app.settings', name: 'openLg' }] }

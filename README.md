@@ -1,5 +1,85 @@
 # webOS Quick Menu
 
+> [!NOTE]
+> **This is a fork** of [Luciano-Gert/webos-quick-menu](https://github.com/Luciano-Gert/webos-quick-menu), which made the menu. It is his version 1.6.1 plus the things below: Philips Hue lights, the weather, and a PC logo. Everything below the line is his own page, and its install links install the original.
+
+## What this fork adds
+
+**Do you need [Glasshouse](https://github.com/rorygallagher2024/glasshouse)?** Only for two things. The lights do not go through it: the menu talks straight to your Hue Bridge.
+
+| | Needs Glasshouse |
+|---|---|
+| Lights: on and off, brightness, colors | No |
+| Stopping Hue Sync | No |
+| Starting Hue Sync and changing its settings | **Yes** |
+| Weather | **Yes** |
+| Everything else | No |
+
+### Lights
+
+Your Philips Hue rooms, in the menu. *Lights* in the quick menu says how many are on, and one press opens them. You can move that row or take it out, like the others. They are a page of the full panel as well. It works in every theme.
+
+![Lights as tiles, with Hue Sync running, and as a list](docs/fork/lights.jpg)
+
+- **Two layouts:** *Tiles* glow in the color of their light, with one box below for the room you are on. *List* suits many rooms: each has its switch in the list and a page of its own. Choose with *Lights layout* in the gear, under *This menu*
+- **On a tile:** OK or a click goes to its brightness and color, and holding it turns the room on or off. With the pointer, rest on a tile and the box follows
+- **Every color:** the last dot opens a field with all of them, a bar for the whites and one for the brightness. The light follows while you move. Lamps that can only be dimmed get no colors
+- **Hue Sync:** if its app is on the TV, a card says whether it is on, and one press stops it. With [Glasshouse](https://github.com/rorygallagher2024/glasshouse) on the TV you can also start it and change it, see [below](#hue-sync). Without Glasshouse one press opens the Hue Sync app instead
+- **No power:** a room the bridge cannot reach says so, for example when its wall switch is off. The menu asks every few seconds, but the bridge itself can take longer to notice. Turning it on from the menu tries it again
+- **Set up once:** turn on *Hue lights* in the gear, under *This menu*, open *Lights*, choose *Connect your Hue Bridge* and press the round button on the bridge. *Disconnect the Hue Bridge* is a button at the bottom of the Lights page in the gear, and asks first
+- **Made for** the white square Hue Bridge and the Bridge Pro, on webOS 26. The TV talks to the bridge directly at home; only finding it may ask Hue's own list of bridges. The key stays on the TV, readable by root alone
+
+### Hue Sync
+
+If you have the Hue Sync app and Glasshouse on the TV, *Lights* starts and stops Hue Sync and changes it, without leaving what you watch.
+
+<img src="docs/fork/hue-sync.jpg" width="620" alt="Hue Sync in the Lights page, and with all its settings">
+
+- **Right there:** video or game mode, brightness and intensity. *More settings* has the background light, the area, and whether it starts by itself
+- **Glasshouse does it.** The Hue Sync app only listens to itself, and Glasshouse has a control for it. The menu asks Glasshouse, so its controls have to be switched on, as they are by default
+- Starting can take about ten seconds. If it does not start, the menu says so
+
+### Weather
+
+If you have [Glasshouse](https://github.com/rorygallagher2024/glasshouse) on the TV and chose your city there, its weather shows in the quick menu. Select it to see the high, the low and the chance of rain.
+
+![The weather with more about it, under the time, next to the time, and on its own line](docs/fork/weather.jpg)
+
+- **You choose where:** under the time, next to the time, on its own line, or off. It is *Weather* in the gear, under *This menu*
+- **It steps aside:** in a game, or when the menu is full, the line of its own goes under the time. So does the one next to the time while the sleep timer runs
+- **Without Glasshouse** there is no weather and no setting for it
+- The menu asks only Glasshouse, on the TV itself. Glasshouse gets it from Open-Meteo or Home Assistant. Weather data by [Open-Meteo.com](https://open-meteo.com/)
+
+### Smaller things
+
+- **A PC logo** that is solid, like the logos of the other devices
+- **The clock** says 6:44 PM instead of 06:44 PM. A 24-hour clock stays as it was
+- **"Check for updates"** says when a newer original is out, and does not install it: that would take out Lights and Weather
+
+### Tested
+
+Lights, Hue Sync and the weather were made for the version of this fork before this one, and work there on a real LG C6 with webOS 26 and a white Hue Bridge. In this version they are checked on the project's simulated TV, in all ten languages. The Bridge Pro has only been simulated.
+
+### Earlier versions of this fork
+
+- [`lights`](https://github.com/picu555/webos-quick-menu-fork/tree/lights): based on version 1.3.0, with a page of its own for the theme, faster picture info and Back in one press
+- [`glass-theme`](https://github.com/picu555/webos-quick-menu-fork/tree/glass-theme): the first Glass theme, with a layout of its own
+
+### Install the fork
+
+On a rooted TV with webOS 26, [connect over SSH](#connect-over-ssh) and paste this:
+
+```sh
+cd /tmp && curl -L https://github.com/picu555/webos-quick-menu-fork/archive/refs/heads/main.tar.gz | tar xz
+cd webos-quick-menu-fork-main && sh install.sh
+```
+
+`sh install.sh` alone installs only the menu. If you use the other parts as well, name them as described [below](#with-ssh).
+
+Made with help from Claude, an AI assistant. The PC logo is *Desktop Tower* from [Phosphor Icons](https://phosphoricons.com), under the MIT License. The scene behind the menu is a photo from [Unsplash](https://unsplash.com/license).
+
+---
+
 A fast replacement for the quick menu and the settings of rooted LG TVs, in pure black or in glass. It opens with the **Settings button** of your remote, exactly where LG's menu used to.
 
 **[Try it in your browser](https://luciano-gert.github.io/webos-quick-menu/)**: the project's page runs the real menu, and shows everything it does.
