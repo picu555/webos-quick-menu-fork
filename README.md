@@ -1,7 +1,7 @@
 # webOS Quick Menu
 
 > [!NOTE]
-> **This is a fork** of [Luciano-Gert/webos-quick-menu](https://github.com/Luciano-Gert/webos-quick-menu), which made the menu. It is his version 1.6.1 plus the things below: Philips Hue lights, the weather, and a PC logo. Everything below the line is his own page, and its install links install the original.
+> **This is a fork** of [Luciano-Gert/webos-quick-menu](https://github.com/Luciano-Gert/webos-quick-menu), which made the menu. It is his version 1.6.2 plus the things below: Philips Hue lights, the weather, and a PC logo. Everything below the line is his own page, and its install links install the original.
 
 ## What this fork adds
 
